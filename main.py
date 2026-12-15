@@ -1,5 +1,6 @@
 import os
 import storage
+import meetings
 import json
 import asyncio
 import sqlite3
@@ -78,6 +79,7 @@ if not GOOGLE_SERVICE_ACCOUNT_JSON:
 # =========================
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="!", intents=intents)
+meeting_commands = meetings.configure(bot, PRIVATE_GUILD_ID)
 
 # =========================
 # DATABASE
@@ -774,6 +776,11 @@ def build_command_guide() -> discord.Embed:
         description="Available slash commands and what they do. Commands may be restricted by server, channel, or role.",
         color=discord.Color.green(),
     )
+    embed.add_field(name="Meeting notes (Leadership)", value=(
+        "Join voice and use /meeting. Everyone must agree in voice chat.\n"
+        "/meetingpause, /meetingresume, /meetingover or /meetingcancel.\n"
+        f"/meetinghistory, /meetingattendance and /meetingsearch use <#{meetings.NOTES_ID}>."
+    ), inline=False)
     embed.add_field(name="🔵 Grace", value=(
         "`/grace` — Schedule a gang's grace period; the status board shows GRACE while active and restores its prior status afterward.\n"
         "`/timelist` — List grace periods.\n"
@@ -1558,7 +1565,7 @@ async def on_ready() -> None:
             if guild_id == PRIVATE_GUILD_ID:
                 bot.tree.add_command(evavailable_cmd, guild=guild)
                 bot.tree.add_command(commandguide_cmd, guild=guild)
-                for command in (auditlog_cmd, storagecheck_cmd, gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
+                for command in (*meeting_commands, auditlog_cmd, storagecheck_cmd, gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
                                 vendoradd_cmd, vendorlist_cmd, vendorremove_cmd, vendoredit_cmd,
                                 vendorcalibrate_cmd, vendormap_cmd, vendor_cmd, findvendor_cmd, vendorrefresh_cmd, vendorimage_cmd, vendorimageremove_cmd):
                     bot.tree.add_command(command, guild=guild)
