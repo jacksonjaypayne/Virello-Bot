@@ -124,14 +124,11 @@ initial_gangs = [
     ("Sinners MC", "syndicated", "SHOOTING"),
     ("Wraith MC", "syndicated", "SHOOTING"),
     ("Santos Cartel", "syndicated", "SHOOTING"),
-    ("Outcasts", "syndicated", "SHOOTING"),
-    ("Triads", "syndicated", "SHOOTING"),
     ("LaFamilia", "syndicated", "SHOOTING"),
     ("Error", "syndicated", "SHOOTING"),
     ("Vandals", "syndicated", "SHOOTING"),
     ("Kimura", "syndicated", "SHOOTING"),
-    ("Devils", "registered", "NO BEEF"),
-    ("Balkans", "registered", "NO BEEF"),
+    ("NOF", "syndicated", "SHOOTING"),
 ]
 # Seed only on first-ever database initialization. If leadership removes all gangs,
 # restarting the bot must not silently recreate the default list.
