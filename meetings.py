@@ -1,5 +1,6 @@
 """Consent-gated voice minutes. Audio and transcript never go to disk."""
 import asyncio
+from collections import Counter
 import io
 import os
 import threading
@@ -21,6 +22,12 @@ active = None
 private_id = None
 
 
+class ServiceError(RuntimeError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"OpenAI HTTP {status}")
+
+
 async def api(path, *, form=None, **body):
     key = os.environ["OPENAI_API_KEY"]
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=90)) as client:
@@ -28,7 +35,7 @@ async def api(path, *, form=None, **body):
                                headers={"Authorization": "Bearer " + key},
                                data=form, json=body or None) as response:
             if response.status != 200:
-                raise RuntimeError(f"OpenAI returned HTTP {response.status}")
+                raise ServiceError(response.status)
             return await response.json()
 
 
@@ -72,6 +79,7 @@ class Speech(voice_recv.AudioSink):
         self.buffers = {}
         self.errors = 0
         self.size = 0
+        self.stats = Counter()
 
     def wants_opus(self):
         return True
@@ -82,22 +90,42 @@ class Speech(voice_recv.AudioSink):
             self.codecs.clear()
 
     def write(self, user, data):
-        if not user or user.bot or not data.packet or not data.opus or data.opus == bytes((248, 255, 254)):
+        if not data.packet or not data.opus:
             return
-        uid = user.id
         with self.lock:
-            if uid not in self.allowed:
+            if not self.allowed:
                 return
+            self.stats["received"] += 1
+            stage = "speaker"
             try:
                 client = self.voice_client
-                if client._get_id_from_ssrc(data.packet.ssrc) != uid:
+                uid = client._get_id_from_ssrc(data.packet.ssrc)
+                # Discord's member cache may be incomplete. Require a current
+                # voice mapping and explicit consent even if no Member exists.
+                if uid not in self.allowed or (user and (user.bot or user.id != uid)):
+                    self.stats["unmatched"] += 1
                     return
-                packet = data.opus
+                packet = bytes(data.opus)
+                # voice-recv removes the transport header but retains RTP padding.
+                # DAVE needs the exact encrypted frame ending, before Opus decode.
+                if getattr(data.packet, "padding", False):
+                    count = packet[-1]
+                    if count == 0 or count >= len(packet):
+                        self.stats["bad_padding"] += 1
+                        return
+                    packet = packet[:-count]
+                    self.stats["padded"] += 1
+                if packet == bytes((248, 255, 254)):
+                    self.stats["silence"] += 1
+                    return
+                stage = "decryption"
                 state = client._connection
                 if state.dave_protocol_version:
                     if not state.can_encrypt:
+                        self.stats["waiting_for_keys"] += 1
                         return
-                    packet = state.dave_session.decrypt(uid, davey.MediaType.audio, packet)
+                    packet = bytes(state.dave_session.decrypt(uid, davey.MediaType.audio, packet))
+                stage = "opus"
                 if uid not in self.codecs:
                     self.codecs[uid] = (av.CodecContext.create("opus", "r"),
                                         av.AudioResampler(format="s16", layout="mono", rate=16000))
@@ -110,8 +138,16 @@ class Speech(voice_recv.AudioSink):
                             return
                         self.buffers.setdefault(uid, bytearray()).extend(pcm)
                         self.size += len(pcm)
-            except Exception:
+                        self.stats["pcm_bytes"] += len(pcm)
+            except Exception as exc:
                 self.errors += 1
+                self.stats[stage] += 1
+                if self.stats[stage] == 1:
+                    print(f"Meeting audio {stage} failed ({type(exc).__name__})", flush=True)
+
+    def report(self):
+        with self.lock:
+            return dict(self.stats)
 
     def drain(self):
         with self.lock:
@@ -159,6 +195,11 @@ class Meeting:
         self.paused = self.closing = self.recording = False
         self.lines = []
         self.missed = 0
+        self.failure = ""
+        self.recording_since = None
+        self.warned = False
+        self.captured = False
+        self.first_flush = False
         self.summary = None
         self.revision = 0
         self.deadline = time.monotonic() + 7200
@@ -173,6 +214,7 @@ class Meeting:
         self.revision += 1
         self.sink.gate()
         self.recording = False
+        self.recording_since = None
 
     async def update(self):
         self.stop_audio()
@@ -190,7 +232,7 @@ class Meeting:
         elif self.paused:
             label = "Paused by Leadership"
         elif ready:
-            label = "Recording"
+            label = "Connecting ? wait for audio confirmation"
         else:
             label = f"Not recording • waiting for consent ({len(waiting)})"
         text = (f"**Meeting • {label}**\nHosted by {self.host.mention}. "
@@ -210,6 +252,14 @@ class Meeting:
                 self.attended[uid] = member.display_name if member else str(uid)
             self.sink.gate(people)
             self.recording = True
+            self.recording_since = time.monotonic()
+            self.captured = True
+            await self.message.edit(content=text.replace(label, "Listening ? checking audio"),
+                                    allowed_mentions=NO_PINGS)
+        elif ready and revision == self.revision:
+            self.paused = True
+            await self.message.edit(content=text.replace(label, "Not recording ? retry with /meetingresume"),
+                                    allowed_mentions=NO_PINGS)
 
     async def vote(self, i, agree):
         if self is not active or self.closing or i.user.id not in self.members():
@@ -241,7 +291,8 @@ class Meeting:
                 if speech:
                     self.lines.append(f"{self.attended[uid]}: {speech}")
             except Exception as exc:
-                print(f"Meeting transcription failed: {type(exc).__name__}")
+                self.failure = str(exc) if isinstance(exc, ServiceError) else type(exc).__name__
+                print(f"Meeting transcription failed: {self.failure}", flush=True)
                 self.missed += 1
                 if not self.closing and not self.paused:
                     self.stop_audio()
@@ -267,8 +318,37 @@ class Meeting:
                 async with self.lock:
                     self.paused = True
                     await self.update()
+            if self.recording and self.recording_since is not None:
+                age = time.monotonic() - self.recording_since
+                stats = self.sink.report()
+                if age >= 10 and not self.warned and stats.get("pcm_bytes", 0) < 6400:
+                    self.warned = True
+                    print(f"Meeting capture warning: {stats}", flush=True)
+                    await self.room.send(self.no_audio_reason() + " Check your mic and speak for a few seconds.")
+                if age >= 10 and not self.first_flush and stats.get("pcm_bytes", 0) >= 32000:
+                    self.first_flush = True
+                    await self.flush()
+                    if self.lines and self.recording and not self.closing:
+                        await self.room.send("Audio confirmed. Meeting transcription is working.")
+                    continue
             if tick % 15 == 0:
                 await self.flush()
+
+    def no_audio_reason(self):
+        stats = self.sink.report()
+        if self.failure:
+            return f"Transcription request failed ({self.failure})."
+        if not self.captured:
+            return "Recording never started. Check consent and the bot's voice connection."
+        if stats.get("pcm_bytes", 0) >= 6400:
+            return "Audio arrived but no speech text was returned."
+        if stats.get("decryption") or stats.get("waiting_for_keys"):
+            return "Discord audio arrived but the encrypted voice session could not decode it."
+        if stats.get("opus") or stats.get("bad_padding"):
+            return "Discord sent audio that could not be decoded."
+        if stats.get("unmatched"):
+            return "No voice packets matched a consenting participant."
+        return "No usable voice audio has arrived from Discord."
 
     async def finish(self, discard=False):
         global active
@@ -296,7 +376,7 @@ class Meeting:
                 return "Meeting cancelled. No minutes posted."
             await self.flush()
             if not self.lines:
-                return "No speech was transcribed. Check the voice connection and OpenAI configuration."
+                return self.no_audio_reason()
             self.summary = await summarize(list(self.lines))
             embed = discord.Embed(title=TITLE, description=self.summary, timestamp=self.started,
                                   color=0x438A78)
@@ -311,6 +391,8 @@ class Meeting:
             posted = await self.notes.send(embed=embed, allowed_mentions=NO_PINGS)
             return f"Minutes posted: {posted.jump_url}"
         finally:
+            print(f"Meeting ended: capture={self.captured}, audio={self.sink.report()}, "
+                  f"transcribed_chunks={len(self.lines)}, failures={self.missed}", flush=True)
             self.lines.clear()
             self.sink.drain()
             if active is self:
@@ -321,7 +403,8 @@ async def finish_with_notice(session, discard=False):
     try:
         result = await session.finish(discard)
     except Exception as exc:
-        print(f"Meeting processing failed: {type(exc).__name__}")
+        reason = str(exc) if isinstance(exc, ServiceError) else type(exc).__name__
+        print(f"Meeting processing failed: {reason}", flush=True)
         result = "Meeting stopped. Could not post minutes. Check OpenAI access and channel permissions."
     try:
         await session.room.send(result, allowed_mentions=NO_PINGS)

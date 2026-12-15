@@ -103,5 +103,47 @@ class MeetingTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_audio(self):
         await self.session.update()
-        self.assertIn("No speech", await self.session.finish())
+        self.assertIn("never started", await self.session.finish())
         self.notes.send.assert_not_called()
+
+    async def test_padded_transport_and_uncached_speaker(self):
+        from discord.ext.voice_recv import rtp
+        from discord.ext.voice_recv.reader import PacketDecryptor
+        from discord.ext.voice_recv.opus import VoiceData
+        import nacl.secret
+        import struct
+        key = bytes(range(32))
+        nonce = bytes(24)
+        header = struct.pack(">BBHII", 0xA0, 120, 100, 960, 4)
+        body = b"protected-frame" + bytes([0, 0, 0, 4])
+        encrypted = nacl.secret.Aead(key).encrypt(body, header, nonce).ciphertext
+        packet = rtp.decode_rtp(header + encrypted + nonce[:4])
+        transport = PacketDecryptor("aead_xchacha20_poly1305_rtpsize", key)
+        packet.decrypted_data = transport.decrypt_rtp(packet)
+        self.assertEqual(packet.decrypted_data, body)
+        sink = self.session.sink
+        sink._voice_client = self.voice
+        self.voice._get_id_from_ssrc.return_value = 1
+        decrypt = self.voice._connection.dave_session.decrypt
+        decrypt.return_value = bytes((248, 255, 254))
+        sink.gate([2])
+        sink.write(None, VoiceData(packet, None))
+        decrypt.assert_not_called()
+        sink.gate([1])
+        sink.write(None, VoiceData(packet, None))
+        decrypt.assert_called_once_with(1, m.davey.MediaType.audio, b"protected-frame")
+        self.assertGreater(sink.size, 0)
+
+    async def test_capture_failures_do_not_look_like_silence(self):
+        s = self.session
+        s.consent.update([1, 2])
+        await s.update()
+        self.assertIn("No usable", s.no_audio_reason())
+        s.sink.stats["decryption"] = 1
+        self.assertIn("encrypted", s.no_audio_reason())
+        s.sink.buffers[1] = bytearray(32000)
+        with patch.object(m, "transcribe", side_effect=m.ServiceError(403)):
+            await s.flush()
+        self.assertIn("403", s.no_audio_reason())
+        self.assertFalse(s.recording)
+        self.assertFalse(s.sink.allowed)
