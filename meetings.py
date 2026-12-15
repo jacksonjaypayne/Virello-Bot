@@ -14,6 +14,9 @@ import davey
 import discord
 from discord import app_commands
 from discord.ext import voice_recv
+from discord.ext.voice_recv.gateway import hook as voice_hook
+from discord.gateway import DiscordVoiceWebSocket
+from discord.voice_state import ConnectionFlowState, VoiceConnectionState
 
 NOTES_ID = 1582209591591182478
 NO_PINGS = discord.AllowedMentions.none()
@@ -67,6 +70,62 @@ async def summarize(lines):
     if not result or response.get("status") != "completed":
         raise ValueError("No complete summary")
     return result[:3600]
+
+
+# discord.py 2.7.1 tracks transitions but does not call the davey 0.2
+# media-key activation API. Keep this adapter local to meeting connections.
+class MeetingSocket(DiscordVoiceWebSocket):
+    async def received_binary_message(self, msg):
+        op = msg[2]
+        state = self._connection
+        session = state.dave_session
+        if session is None or op not in (self.MLS_ANNOUNCE_COMMIT_TRANSITION, self.MLS_WELCOME):
+            return await super().received_binary_message(msg)
+
+        self.seq_ack = int.from_bytes(msg[:2], "big")
+        transition = int.from_bytes(msg[3:5], "big")
+        try:
+            if op == self.MLS_WELCOME:
+                session.process_welcome(msg[5:])
+            elif not session.process_commit(msg[5:]):
+                return
+            # Zero activates immediately. Otherwise wait for Discord's execute.
+            session.prepare_transition(transition, state.dave_protocol_version)
+        except Exception as exc:
+            print(f"Meeting key setup failed ({type(exc).__name__})", flush=True)
+            await state._recover_from_invalid_commit(transition)
+            return
+        if transition:
+            state.dave_pending_transitions[transition] = state.dave_protocol_version
+            await self.send_transition_ready(transition)
+        else:
+            print(f"Meeting voice keys ready={session.ready}", flush=True)
+
+    async def received_message(self, msg):
+        state = self._connection
+        if state.dave_session and msg["op"] == self.DAVE_PREPARE_TRANSITION:
+            data = msg["d"]
+            state.dave_session.prepare_transition(data["transition_id"], data["protocol_version"])
+        await super().received_message(msg)
+
+
+class MeetingConnection(VoiceConnectionState):
+    async def _connect_websocket(self, resume):
+        ws = await MeetingSocket.from_connection_state(
+            self, resume=resume, hook=self.hook, seq_ack=getattr(self.ws, "seq_ack", -1))
+        self.state = ConnectionFlowState.websocket_connected
+        return ws
+
+    async def _execute_transition(self, transition_id):
+        if transition_id and self.dave_session and transition_id in self.dave_pending_transitions:
+            self.dave_session.execute_transition(transition_id)
+            print(f"Meeting voice keys ready={self.dave_session.ready}", flush=True)
+        await super()._execute_transition(transition_id)
+
+
+class MeetingVoice(voice_recv.VoiceRecvClient):
+    def create_connection_state(self):
+        return MeetingConnection(self, hook=voice_hook)
 
 
 class Speech(voice_recv.AudioSink):
@@ -224,7 +283,7 @@ class Meeting:
         waiting = people - self.consent
         ready = bool(people and not waiting and not self.paused and not self.closing)
         if ready and self.voice is None:
-            self.voice = await self.room.connect(cls=voice_recv.VoiceRecvClient,
+            self.voice = await self.room.connect(cls=MeetingVoice,
                                                  self_deaf=False, self_mute=True, timeout=20)
             self.voice.listen(self.sink)
         if self.closing:
@@ -324,7 +383,7 @@ class Meeting:
                 if age >= 10 and not self.warned and stats.get("pcm_bytes", 0) < 6400:
                     self.warned = True
                     print(f"Meeting capture warning: {stats}", flush=True)
-                    await self.room.send(self.no_audio_reason() + " Check your mic and speak for a few seconds.")
+                    await self.room.send(self.no_audio_reason())
                 if age >= 10 and not self.first_flush and stats.get("pcm_bytes", 0) >= 32000:
                     self.first_flush = True
                     await self.flush()
@@ -343,7 +402,7 @@ class Meeting:
         if stats.get("pcm_bytes", 0) >= 6400:
             return "Audio arrived but no speech text was returned."
         if stats.get("decryption") or stats.get("waiting_for_keys"):
-            return "Discord audio arrived but the encrypted voice session could not decode it."
+            return "The bot is waiting for Discord voice keys." if not stats.get("decryption") else "Discord voice decryption failed."
         if stats.get("opus") or stats.get("bad_padding"):
             return "Discord sent audio that could not be decoded."
         if stats.get("unmatched"):

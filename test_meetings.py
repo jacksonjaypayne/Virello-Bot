@@ -140,10 +140,39 @@ class MeetingTests(unittest.IsolatedAsyncioTestCase):
         await s.update()
         self.assertIn("No usable", s.no_audio_reason())
         s.sink.stats["decryption"] = 1
-        self.assertIn("encrypted", s.no_audio_reason())
+        self.assertIn("decryption failed", s.no_audio_reason())
         s.sink.buffers[1] = bytearray(32000)
         with patch.object(m, "transcribe", side_effect=m.ServiceError(403)):
             await s.flush()
         self.assertIn("403", s.no_audio_reason())
         self.assertFalse(s.recording)
         self.assertFalse(s.sink.allowed)
+
+    async def test_welcome_activates_initial_voice_keys(self):
+        import asyncio
+        ws = m.MeetingSocket(MagicMock(), asyncio.get_running_loop())
+        ws._connection = state = MagicMock(dave_protocol_version=1)
+        ws.send_transition_ready = AsyncMock()
+        await ws.received_binary_message(bytes([0, 8, ws.MLS_WELCOME, 0, 0]) + b"welcome")
+        state.dave_session.process_welcome.assert_called_once_with(b"welcome")
+        state.dave_session.prepare_transition.assert_called_once_with(0, 1)
+        ws.send_transition_ready.assert_not_awaited()
+        self.assertEqual(ws.seq_ack, 8)
+
+    async def test_key_rotation_waits_for_discord(self):
+        import asyncio
+        ws = m.MeetingSocket(MagicMock(), asyncio.get_running_loop())
+        ws._connection = state = object.__new__(m.MeetingConnection)
+        state.dave_session = MagicMock()
+        state.dave_protocol_version = 1
+        state.dave_downgraded = False
+        state.dave_pending_transitions = {}
+        ws.send_transition_ready = AsyncMock()
+        frame = bytes([0, 9, ws.MLS_ANNOUNCE_COMMIT_TRANSITION, 0, 5]) + b"commit"
+        await ws.received_binary_message(frame)
+        state.dave_session.prepare_transition.assert_called_once_with(5, 1)
+        state.dave_session.execute_transition.assert_not_called()
+        ws.send_transition_ready.assert_awaited_once_with(5)
+        await ws.received_message({"op": ws.DAVE_EXECUTE_TRANSITION, "d": {"transition_id": 5}})
+        state.dave_session.execute_transition.assert_called_once_with(5)
+        self.assertFalse(state.dave_pending_transitions)
