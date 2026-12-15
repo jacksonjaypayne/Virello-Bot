@@ -19,6 +19,7 @@ from nacl.public import PublicKey, SealedBox
 
 import meetings
 
+ANNOUNCEMENTS_ID = 1483988010885320705
 SYDNEY = ZoneInfo("Australia/Sydney")
 QUIET = discord.AllowedMentions.none()
 PUBLIC_KEY = bytes.fromhex("28329973300425e32cc205640c5a5076e020f8e61da0d533dc5a04bf18109b71")
@@ -57,6 +58,9 @@ def configure(client, connection, guild_id, sheets_probe):
             audit INTEGER PRIMARY KEY, gang TEXT NOT NULL COLLATE NOCASE);
         CREATE INDEX IF NOT EXISTS beef_by_name ON beef_events(gang, audit);
     """)
+    if "channel_id" not in {row[1] for row in db.execute("PRAGMA table_info(planned_meetings)")}:
+        with db:
+            db.execute(f"ALTER TABLE planned_meetings ADD COLUMN channel_id INTEGER NOT NULL DEFAULT {meetings.NOTES_ID}")
     # Recover names from pre-upgrade audit entries. New events use explicit names.
     if not setting("history_migrated"):
         with db:
@@ -314,17 +318,31 @@ class LoggedView(discord.ui.View):
         await meetings.reply(interaction, "Unable to update this message. Check /botstatus.")
 
 
+async def announcements(i):
+    if not await access(i):
+        return None
+    channel = i.guild.get_channel(ANNOUNCEMENTS_ID)
+    if not isinstance(channel, discord.TextChannel) or channel.guild.id != guild:
+        await meetings.reply(i, "Announcements is missing or hidden from the bot.")
+        return None
+    perms = channel.permissions_for(i.guild.me)
+    if not (perms.view_channel and perms.send_messages and perms.embed_links):
+        await meetings.reply(i, "The bot needs View Channel, Send Messages and Embed Links in Announcements.")
+        return None
+    return channel
+
+
 class RSVP(LoggedView):
     def __init__(self):
         super().__init__(timeout=None)
 
     async def respond(self, i, answer):
-        if i.guild_id != guild or i.channel_id != meetings.NOTES_ID:
+        if i.guild_id != guild or i.channel_id != ANNOUNCEMENTS_ID:
             return await meetings.reply(i, "Use the original meeting invitation.")
         await i.response.defer(ephemeral=True, thinking=True)
         async with rsvp_lock:
-            row = db.execute("SELECT id FROM planned_meetings WHERE message=? AND cancelled=0 AND starts>?",
-                             (i.message.id, time.time())).fetchone()
+            row = db.execute("SELECT id FROM planned_meetings WHERE message=? AND channel_id=? AND cancelled=0 AND starts>?",
+                             (i.message.id, ANNOUNCEMENTS_ID, time.time())).fetchone()
             if not row:
                 return await meetings.reply(i, "RSVPs have closed.")
             with db:
@@ -345,10 +363,10 @@ class RSVP(LoggedView):
         await self.respond(i, "Declined")
 
 
-@app_commands.command(name="meetingschedule", description="Leadership: post a meeting invitation with RSVPs")
+@app_commands.command(name="meetingschedule", description="Leadership: post an RSVP invitation in Announcements")
 @app_commands.describe(when="Sydney time, YYYY-MM-DD HH:MM (24-hour clock)")
 async def meetingschedule(i: discord.Interaction, when: str, title: app_commands.Range[str, 1, 100]):
-    channel = await notes_access(i)
+    channel = await announcements(i)
     if not channel:
         return
     try:
@@ -359,8 +377,8 @@ async def meetingschedule(i: discord.Interaction, when: str, title: app_commands
         return await meetings.reply(i, "Choose a future Sydney time, YYYY-MM-DD HH:MM. Avoid the daylight saving changeover hour.")
     await i.response.defer(ephemeral=True, thinking=True)
     with db:
-        key = db.execute("INSERT INTO planned_meetings(title,starts,host,reminder) VALUES(?,?,?,?)",
-                         (title,stamp,i.user.id,reminder_stage(stamp-time.time()))).lastrowid
+        key = db.execute("INSERT INTO planned_meetings(title,starts,host,reminder,channel_id) VALUES(?,?,?,?,?)",
+                         (title,stamp,i.user.id,reminder_stage(stamp-time.time()),ANNOUNCEMENTS_ID)).lastrowid
     try:
         message = await channel.send(embed=event_embed(key), view=RSVP(), allowed_mentions=QUIET)
     except Exception:
@@ -375,12 +393,12 @@ async def meetingschedule(i: discord.Interaction, when: str, title: app_commands
 
 @app_commands.command(name="meetingunschedule", description="Leadership: cancel a future invitation and stop reminders")
 async def meetingunschedule(i: discord.Interaction, event_id: int):
-    channel = await notes_access(i)
+    channel = await announcements(i)
     if not channel:
         return
     await i.response.defer(ephemeral=True, thinking=True)
     async with rsvp_lock:
-        row = db.execute("SELECT message FROM planned_meetings WHERE id=? AND cancelled=0 AND starts>?",
+        row = db.execute("SELECT message,channel_id FROM planned_meetings WHERE id=? AND cancelled=0 AND starts>?",
                          (event_id,time.time())).fetchone()
         if not row:
             return await meetings.reply(i, "No upcoming meeting with that ID.")
@@ -388,7 +406,9 @@ async def meetingunschedule(i: discord.Interaction, event_id: int):
             db.execute("UPDATE planned_meetings SET cancelled=1 WHERE id=?", (event_id,))
             audit(i.user.id, "Cancelled invitation", f"#{event_id}")
         try:
-            await channel.get_partial_message(row[0]).edit(embed=event_embed(event_id), view=None)
+            original = i.guild.get_channel(row[1])
+            if original and row[0]:
+                await original.get_partial_message(row[0]).edit(embed=event_embed(event_id), view=None)
         except discord.NotFound:
             pass
     await meetings.reply(i, "Invitation cancelled and reminders stopped.")
@@ -400,14 +420,38 @@ def reminder_stage(remaining):
     return 1 if remaining > 600 else 2 if remaining > 0 else 3
 
 
+async def move_invitations(channel, now):
+    # Rebuild only future invitation cards from the scheduler. Never copy notes or history.
+    rows = db.execute("""SELECT id,message FROM planned_meetings WHERE channel_id=?
+                      AND cancelled=0 AND starts>? AND message IS NOT NULL""",
+                      (meetings.NOTES_ID,now)).fetchall()
+    for key,old_id in rows:
+        posted = await channel.send(embed=event_embed(key), view=RSVP(), allowed_mentions=QUIET)
+        with db:
+            db.execute("UPDATE planned_meetings SET channel_id=?,message=? WHERE id=?",
+                       (ANNOUNCEMENTS_ID,posted.id,key))
+        print(f"Moved scheduled invitation #{key} to Announcements", flush=True)
+        old_channel = bot.get_channel(meetings.NOTES_ID)
+        if old_channel:
+            try:
+                await old_channel.get_partial_message(old_id).edit(
+                    content=f"Invitation moved to {posted.jump_url}", embed=None, view=None,
+                    allowed_mentions=QUIET)
+            except discord.NotFound:
+                pass
+            except discord.HTTPException as exc:
+                report("Retire old invitation", exc)
+
+
 async def reminders(now):
-    channel = bot.get_channel(meetings.NOTES_ID)
+    channel = bot.get_channel(ANNOUNCEMENTS_ID)
     if not channel or channel.guild.id != guild:
         return
     async with rsvp_lock:
+        await move_invitations(channel, now)
         rows = db.execute("""SELECT id,title,starts,message,reminder FROM planned_meetings
-            WHERE cancelled=0 AND message IS NOT NULL AND starts BETWEEN ? AND ? AND reminder<3""",
-            (now-120,now+3600)).fetchall()
+            WHERE channel_id=? AND cancelled=0 AND message IS NOT NULL AND starts BETWEEN ? AND ? AND reminder<3""",
+            (ANNOUNCEMENTS_ID,now-120,now+3600)).fetchall()
         for key,title,stamp,message,last in rows:
             stage = reminder_stage(stamp-now)
             if stage <= last:
@@ -565,6 +609,18 @@ async def maintenance():
 
 
 def start():
+    channel = bot.get_channel(ANNOUNCEMENTS_ID)
+    if isinstance(channel, discord.TextChannel) and channel.guild.id == guild:
+        perms = channel.permissions_for(channel.guild.me)
+        print(f"Announcement routing {channel.id}: can post={perms.view_channel and perms.send_messages and perms.embed_links}", flush=True)
+    else:
+        print("Announcement routing: channel unavailable", flush=True)
+    notes = bot.get_channel(meetings.NOTES_ID)
+    if isinstance(notes, discord.TextChannel) and notes.guild.id == guild:
+        other_access = any(role.name.casefold() != "leadership" and not role.permissions.administrator
+                           and not role.is_bot_managed() and notes.permissions_for(role).view_channel
+                           for role in notes.guild.roles)
+        print(f"Meeting Notes visible to non-leadership roles={other_access}", flush=True)
     if not maintenance.is_running():
         bot.add_view(RSVP())
         bot.add_view(ActionView())

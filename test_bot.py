@@ -154,7 +154,7 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         b, i = self.bot, self.i
         o = b.ops
         i.response.is_done = MagicMock(return_value=True)
-        i.channel_id = b.meetings.NOTES_ID
+        i.channel_id = o.ANNOUNCEMENTS_ID
         channel = MagicMock(spec=discord.TextChannel)
         channel.guild.id = b.PRIVATE_GUILD_ID
         channel.id = i.channel_id
@@ -165,6 +165,7 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         channel.get_partial_message.return_value = i.message
         when = (datetime.now(o.SYDNEY)+timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
         await o.meetingschedule.callback(i,when,"Weekly meeting")
+        i.guild.get_channel.assert_called_with(1483988010885320705)
         stamp = o.sydney_time(when)
         self.assertTrue(o.RSVP().is_persistent())
         await o.RSVP().respond(i,"Maybe")
@@ -252,3 +253,33 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         i.user.roles = []
         await b.ops.botstatus.callback(i)
         self.assertIn("Leadership only", i.followup.send.call_args.args[0])
+
+    async def test_future_invitations_move_once_and_keep_rsvps(self):
+        b, i = self.bot, self.i
+        o = b.ops
+        stamp = int(o.time.time())
+        with b.conn:
+            b.conn.executemany("INSERT INTO planned_meetings(title,starts,host,message,cancelled) VALUES (?,?,?,?,?)",
+                               [("Next",stamp+7500,1,901,0), ("Past",stamp-7200,1,902,0),
+                                ("Cancelled",stamp+7200,1,903,1)])
+            b.conn.execute("INSERT INTO attendance_plans VALUES(1,42,'Going')")
+        public, private = MagicMock(spec=discord.TextChannel), MagicMock(spec=discord.TextChannel)
+        public.id,private.id = o.ANNOUNCEMENTS_ID,b.meetings.NOTES_ID
+        public.guild.id = private.guild.id = b.PRIVATE_GUILD_ID
+        public.send = AsyncMock(return_value=MagicMock(id=999))
+        private.get_partial_message.return_value.edit = AsyncMock()
+        with patch.object(o.bot, "get_channel", side_effect={public.id:public,private.id:private}.get):
+            await o.reminders(stamp)
+            await o.reminders(stamp)
+        public.send.assert_awaited_once()
+        self.assertIn("Going 1", public.send.call_args.kwargs["embed"].footer.text)
+        private.get_partial_message.assert_called_once_with(901)
+        private.send.assert_not_called()
+        self.assertEqual(b.conn.execute("SELECT channel_id,message FROM planned_meetings WHERE id=1").fetchone(),
+                         (1483988010885320705,999))
+        i.guild.get_channel.return_value = public
+        public.get_partial_message.return_value.edit = AsyncMock()
+        await o.meetingunschedule.callback(i,1)
+        public.get_partial_message.assert_called_once_with(999)
+        self.assertNotIn(str(private.id),str(b.build_command_guide().to_dict()))
+        self.assertIn(str(public.id),str(b.build_command_guide().to_dict()))

@@ -321,7 +321,7 @@ class Meeting:
             label = f"Not recording • waiting for consent ({len(waiting)})"
         text = (f"**Meeting • {label}**\nHosted by {self.host.mention}. "
                 f"Audio and speech text go to OpenAI for transcription and summary. "
-                f"Minutes, attendance and proposed tasks go to <#{NOTES_ID}>. The bot keeps no audio files. "
+                "Minutes, attendance and proposed tasks go to Leadership. The bot keeps no audio files. "
                 "Everyone must agree. Withdraw to stop further recording. Previously captured speech may still be summarized.")
         if not self.message:
             self.message = await self.room.send(text, view=self.view, allowed_mentions=NO_PINGS)
@@ -499,7 +499,8 @@ async def finish_with_notice(session, discard=False):
         print(f"Meeting processing failed: {reason}", flush=True)
         result = "Meeting stopped. Could not post minutes. Check OpenAI access and channel permissions."
     try:
-        await session.room.send(result, allowed_mentions=NO_PINGS)
+        notice = "Meeting finished. Minutes sent to Leadership." if result.startswith("Minutes posted:") else result
+        await session.room.send(notice, allowed_mentions=NO_PINGS)
     except discord.HTTPException:
         pass
     return result

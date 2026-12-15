@@ -84,6 +84,7 @@ class MeetingTests(unittest.IsolatedAsyncioTestCase):
             summary.assert_awaited_once()
         self.voice.disconnect.assert_awaited_once()
         self.notes.send.assert_awaited_once()
+        self.assertNotIn("notes-link",self.room.send.call_args.args[0])
         self.assertEqual(self.notes.send.call_args.kwargs["embed"].description, "Meet on Friday.")
         self.assertIsNone(m.active)
         self.assertFalse(s.lines)

@@ -785,11 +785,10 @@ guide_lock = asyncio.Lock()
 
 def build_command_guide(admin=False):
     if not admin:
-        embed = discord.Embed(title="?? Virello Bot ? Command Guide", color=0x32865F,
-                              description="Member commands ? Some commands require a specific channel.")
+        embed = discord.Embed(title="📖 Virello Bot — Command Guide", color=0x32865F,
+                              description="Member commands • Some commands require a specific channel.")
         sections = {
-            "Meetings": f"RSVP with **Going**, **Maybe** or **Decline** in <#{meetings.NOTES_ID}>.\n"
-                        "Use `/meetingtasks` to see your proposed and accepted actions. Use the buttons to accept, decline or finish a task.",
+            "Meetings": f"RSVP with **Going**, **Maybe** or **Decline** in <#{ops.ANNOUNCEMENTS_ID}>. Meeting reminders appear there too.",
             "Gang operations": "`/grace` schedules a grace period. `/timelist` lists active and upcoming periods.\n"
                                "`/kos` announces KOS and resets the gang to NO BEEF.\n"
                                "`/safe` and `/unsafe` announce the compound status.",
@@ -798,14 +797,14 @@ def build_command_guide(admin=False):
                                 "`/vendor` shows a door and coordinates. `/findvendor` searches by door or area."
         }
     else:
-        embed = discord.Embed(title="Virello Bot ? Admin Commands", color=0x5662B6,
-                              description="Leadership and administration ? Command access depends on your roles.")
+        embed = discord.Embed(title="Virello Bot — Admin Commands", color=0x5662B6,
+                              description="Leadership and administration • Command access depends on your roles.")
         sections = {
-            "Plan a meeting": "`/meetingschedule` posts an invitation in Meeting Notes. Enter Sydney time as YYYY-MM-DD HH:MM.\n"
+            "Plan a meeting": f"`/meetingschedule` posts an invitation in <#{ops.ANNOUNCEMENTS_ID}>. Enter Sydney time as YYYY-MM-DD HH:MM.\n"
                               "`/meetingunschedule` cancels by invitation number.",
             "Run a meeting": "`/meeting` requests everyone's consent in voice chat. `/meetingpause` and `/meetingresume` control recording.\n"
                              "`/meetingover` publishes minutes. `/meetingcancel` discards the meeting.",
-            "Review minutes": "`/meetinghistory`, `/meetingattendance` and `/meetingsearch` retrieve notes.\n"
+            "Review minutes": f"Leadership notes and actions stay in <#{meetings.NOTES_ID}>.\n`/meetinghistory`, `/meetingattendance` and `/meetingsearch` retrieve notes.\n"
                               "`/meetingtasks` lists open actions. `/meetingassign` proposes an owner by task number.",
             "Beef board": f"Use **Change status** on <#{GANG_STATUS_CHANNEL_ID}> or `/gangstatus`. "
                           "`/gangadd` and `/gangremove` edit the roster.\n"
