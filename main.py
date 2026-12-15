@@ -34,8 +34,6 @@ GANG_STATUS_MESSAGE_ID = 1560593625761579009
 
 PUBLIC_PRICE_CATEGORY_ID = 1361004589444239431
 
-WARNING_MINUTES = 5
-DEFAULT_DURATION = "02:00:00"
 SYDNEY_TZ = ZoneInfo("Australia/Sydney")
 
 SPREADSHEET_ID = "15NdYUrKpDQ8_gVktxUvOJ-dWyObgoN4cPpN28XQy8N8"
@@ -91,15 +89,6 @@ conn = sqlite3.connect(DATABASE_PATH, timeout=30)
 conn.execute("PRAGMA busy_timeout=30000")
 print(f"SQLite database: {os.path.abspath(DATABASE_PATH)}")
 cursor = conn.cursor()
-
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS timers (
-    guild_id INTEGER NOT NULL,
-    gang_name TEXT NOT NULL,
-    end_time TEXT NOT NULL,
-    channel_id INTEGER NOT NULL
-)
-""")
 
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS grace_timers (
@@ -168,9 +157,6 @@ def is_ev_available() -> bool:
     ).fetchone()
     return bool(row and row[0] == "yes")
 
-
-timer_tasks: dict[tuple[int, str], asyncio.Task] = {}
-warning_tasks: dict[tuple[int, str], asyncio.Task] = {}
 
 # =========================
 # GOOGLE SHEETS
@@ -292,10 +278,6 @@ def parse_duration(duration: str) -> timedelta:
         raise ValueError("Duration must be greater than 00:00:00.")
 
     return td
-
-
-def timer_key(guild_id: int, gang: str) -> tuple[int, str]:
-    return guild_id, gang.strip().lower()
 
 
 def parse_db_time(end_time_str: str) -> datetime:
@@ -465,7 +447,7 @@ def build_price_embeds(items: list[tuple[str, str]]) -> list[discord.Embed]:
 # =========================
 # GANG STATUS BOARD
 # =========================
-GANG_STATUSES = ["SHOOTING", "NO BEEF", "WAR", "GRACE"]
+GANG_STATUSES = ["SHOOTING", "NO BEEF", "WAR", "BREACHING"]
 GANG_CATEGORIES = ["syndicated", "registered"]
 
 def normalized_gang_name(name: str) -> str:
@@ -475,12 +457,12 @@ def build_gang_board() -> str:
     white = "\x1b[1;37m"
     grey = "\x1b[1;30m"
     reset = "\x1b[0m"
-    colors = {"SHOOTING": "\x1b[1;33m", "NO BEEF": "\x1b[1;32m", "WAR": "\x1b[1;31m", "GRACE": "\x1b[1;34m"}
+    colors = {"SHOOTING": "\x1b[1;33m", "NO BEEF": "\x1b[1;32m", "WAR": "\x1b[1;31m", "BREACHING": "\x1b[1;35m", "GRACE": "\x1b[1;34m"}
     lines = []
     # Fixed column widths keep both sections aligned, including longer gang names.
     gang_width = max(16, min(32, max((len(row[0]) for row in conn.execute(
         "SELECT name FROM gang_statuses").fetchall()), default=0) + 2))
-    status_width = 8
+    status_width = max(map(len, GANG_STATUSES))
     divider = "─" * (gang_width + status_width)
     for category, title in [("syndicated", "SYNDICATED GANGS"), ("registered", "REGISTERED GANGS")]:
         lines.extend([
@@ -576,7 +558,7 @@ async def publish_gang_board(guild: discord.Guild) -> discord.Message:
 @app_commands.default_permissions(manage_guild=True)
 @bot.tree.command(name="gangadd", description="Add a syndicated or registered gang")
 @app_commands.choices(category=[app_commands.Choice(name="Syndicated", value="syndicated"), app_commands.Choice(name="Registered", value="registered")],
-                      status=[app_commands.Choice(name="Shooting", value="SHOOTING"), app_commands.Choice(name="No Beef", value="NO BEEF"), app_commands.Choice(name="War", value="WAR")])
+                      status=[app_commands.Choice(name=value.title(), value=value) for value in GANG_STATUSES])
 async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str, status: str = "NO BEEF"):
     if not await require_gang_leadership(interaction): return
     name = name.strip()
@@ -600,7 +582,7 @@ async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str
 @app_commands.default_permissions(manage_guild=True)
 @bot.tree.command(name="gangstatus", description="Change a gang's beef status")
 @app_commands.autocomplete(gang=gang_name_autocomplete)
-@app_commands.choices(status=[app_commands.Choice(name="Shooting", value="SHOOTING"), app_commands.Choice(name="No Beef", value="NO BEEF"), app_commands.Choice(name="War", value="WAR")])
+@app_commands.choices(status=[app_commands.Choice(name=value.title(), value=value) for value in GANG_STATUSES])
 async def gangstatus_cmd(interaction: discord.Interaction, gang: str, status: str):
     if not await require_gang_leadership(interaction): return
     if not conn.execute("SELECT 1 FROM gang_statuses WHERE name=?", (gang,)).fetchone():
@@ -646,120 +628,6 @@ async def gangstatusrefresh_cmd(interaction: discord.Interaction):
         await interaction.followup.send(f"❌ {e}", ephemeral=True)
 
 # =========================
-# TIMER TASKS
-# =========================
-async def send_warning(
-    guild_id: int,
-    channel_id: int,
-    gang: str,
-    warning_time: datetime,
-) -> None:
-    try:
-        await discord.utils.sleep_until(warning_time)
-
-        guild = bot.get_guild(guild_id)
-        if guild is None:
-            return
-
-        channel = guild.get_channel(channel_id)
-        if not isinstance(channel, discord.TextChannel):
-            return
-
-        end_time = warning_time + timedelta(minutes=WARNING_MINUTES)
-
-        embed = discord.Embed(
-            title="⚠️ Breaching Warning",
-            description=f"**{gang}** can breach again soon.",
-            color=discord.Color.orange(),
-            timestamp=datetime.now(timezone.utc)
-        )
-        embed.add_field(name="Time Remaining", value=f"{WARNING_MINUTES} minutes", inline=True)
-        embed.add_field(name="Finishes", value=format_discord_time(end_time), inline=True)
-        embed.set_footer(text="Breaching cooldown alert")
-
-        await channel.send(embed=embed)
-
-    except asyncio.CancelledError:
-        pass
-
-    except Exception as e:
-        print(f"Warning task error for {gang}: {e}")
-
-    finally:
-        warning_tasks.pop(timer_key(guild_id, gang), None)
-
-
-async def finish_timer(
-    guild_id: int,
-    channel_id: int,
-    gang: str,
-    end_time: datetime,
-) -> None:
-    try:
-        await discord.utils.sleep_until(end_time)
-
-        guild = bot.get_guild(guild_id)
-        if guild is None:
-            return
-
-        channel = guild.get_channel(channel_id)
-
-        if isinstance(channel, discord.TextChannel):
-            embed = discord.Embed(
-                title="⏰ Breaching Cooldown Finished",
-                description=f"**{gang}** can now breach again.",
-                color=discord.Color.green(),
-                timestamp=datetime.now(timezone.utc)
-            )
-            embed.add_field(name="Finished At", value=format_discord_time(end_time), inline=False)
-            embed.set_footer(text="Breaching cooldown complete")
-
-            await channel.send(embed=embed)
-
-        cursor.execute(
-            "DELETE FROM timers WHERE guild_id=? AND gang_name=?",
-            (guild_id, gang.lower())
-        )
-        conn.commit()
-
-    except asyncio.CancelledError:
-        pass
-
-    except Exception as e:
-        print(f"Finish timer error for {gang}: {e}")
-
-    finally:
-        timer_tasks.pop(timer_key(guild_id, gang), None)
-
-
-def schedule_timer_tasks(
-    guild_id: int,
-    channel_id: int,
-    gang: str,
-    end_time: datetime,
-) -> None:
-    key = timer_key(guild_id, gang)
-
-    old_timer = timer_tasks.get(key)
-    if old_timer and not old_timer.done():
-        old_timer.cancel()
-
-    old_warning = warning_tasks.get(key)
-    if old_warning and not old_warning.done():
-        old_warning.cancel()
-
-    timer_tasks[key] = asyncio.create_task(
-        finish_timer(guild_id, channel_id, gang, end_time)
-    )
-
-    warning_time = end_time - timedelta(minutes=WARNING_MINUTES)
-
-    if warning_time > datetime.now(timezone.utc):
-        warning_tasks[key] = asyncio.create_task(
-            send_warning(guild_id, channel_id, gang, warning_time)
-        )
-
-# =========================
 # COMMAND GUIDE (ONE MESSAGE, UPDATED ON STARTUP)
 # =========================
 def build_command_guide() -> discord.Embed:
@@ -768,25 +636,19 @@ def build_command_guide() -> discord.Embed:
         description="Available slash commands and what they do. Commands may be restricted by server, channel, or role.",
         color=discord.Color.green(),
     )
-    embed.add_field(name="⏱️ Breaching Timers", value=(
-        "`/time` — Start a gang breaching cooldown (2 hours by default).\n"
-        "`/timecheck` — Check a gang's remaining cooldown.\n"
-        "`/timecancel` — Cancel a gang's cooldown.\n"
-        "`/timelist` — Post all active cooldowns and grace periods.\n"
-        f"Cooldown messages: <#{TIMER_CHANNEL_ID}>"
-    ), inline=False)
     embed.add_field(name="🔵 Grace", value=(
         "`/grace` — Schedule a gang's grace period; the status board shows GRACE while active and restores its prior status afterward.\n"
+        "`/timelist` ? List grace periods.\n"
         f"Grace announcements: <#{GRACE_CHANNEL_ID}>"
     ), inline=False)
     embed.add_field(name="🚨 Gang Operations", value=(
-        "`/kos` — Announce Kill on Sight for a gang, with optional grace before it starts.\n"
+        "`/kos` — Announce Kill on Sight for a gang, and reset its beef to NO BEEF, even with a delayed start.\n"
         "`/safe` — Announce that the compound is safe.\n"
         "`/unsafe` — Announce that the compound is unsafe."
     ), inline=False)
     embed.add_field(name="📋 Gang Status Board (Leadership)", value=(
         "`/gangadd` — Add a Syndicated or Registered gang.\n"
-        "`/gangstatus` — Change a gang to SHOOTING, NO BEEF, or WAR.\n"
+        "`/gangstatus` — Change a gang to SHOOTING, NO BEEF, WAR, or BREACHING.\n"
         "`/gangremove` — Remove a gang from the board.\n"
         "`/gangstatusrefresh` — Refresh the existing status message.\n"
         f"Board: <#{GANG_STATUS_CHANNEL_ID}>"
@@ -1560,121 +1422,6 @@ async def on_ready() -> None:
     except Exception as e:
         print(f"Sync error: {e}")
 
-    cursor.execute("SELECT guild_id, gang_name, end_time, channel_id FROM timers")
-    rows = cursor.fetchall()
-
-    now = datetime.now(timezone.utc)
-
-    for guild_id, gang_name, end_time_str, channel_id in rows:
-        try:
-            end_time = parse_db_time(end_time_str)
-
-            if end_time > now:
-                schedule_timer_tasks(guild_id, channel_id, gang_name, end_time)
-            else:
-                cursor.execute(
-                    "DELETE FROM timers WHERE guild_id=? AND gang_name=?",
-                    (guild_id, gang_name.lower())
-                )
-                conn.commit()
-
-        except Exception as e:
-            print(f"Failed to reload timer for {gang_name}: {e}")
-
-# =========================
-# COMMANDS - PRIVATE ONLY
-# =========================
-@bot.tree.command(name="time", description="Start a breaching cooldown")
-@app_commands.choices(gang=[
-    app_commands.Choice(name="GenCorp", value="GenCorp"),
-    app_commands.Choice(name="Sinners MC", value="Sinners MC"),
-    app_commands.Choice(name="Wraith MC", value="Wraith MC"),
-    app_commands.Choice(name="Santos Cartel", value="Santos Cartel"),
-    app_commands.Choice(name="Outcasts", value="Outcasts"),
-    app_commands.Choice(name="Triads", value="Triads"),
-    app_commands.Choice(name="La Familia", value="La Familia"),
-    app_commands.Choice(name="Error", value="Error"),
-    app_commands.Choice(name="Vandals", value="Vandals"),
-    app_commands.Choice(name="Kimura", value="Kimura"),
-])
-@app_commands.describe(
-    gang="Gang name",
-    duration="HH:MM:SS format. Leave blank for 2 hours"
-)
-async def time_cmd(
-    interaction: discord.Interaction,
-    gang: str,
-    duration: str = DEFAULT_DURATION,
-) -> None:
-    guild, timer_channel = await ensure_private_guild_and_timer_channel(interaction)
-
-    if guild is None or timer_channel is None:
-        return
-
-    gang = gang.strip()
-
-    try:
-        delta = parse_duration(duration)
-    except ValueError as e:
-        await interaction.response.send_message(
-            embed=make_error_embed("❌ Invalid Duration", str(e)),
-            ephemeral=True
-        )
-        return
-
-    cursor.execute(
-        "SELECT end_time FROM timers WHERE guild_id=? AND gang_name=?",
-        (guild.id, gang.lower())
-    )
-    existing = cursor.fetchone()
-
-    if existing:
-        existing_end = parse_db_time(existing[0])
-        remaining = existing_end - datetime.now(timezone.utc)
-
-        if remaining.total_seconds() > 0:
-            embed = discord.Embed(
-                title="⚠️ Timer Already Active",
-                description=f"**{gang}** already has an active breaching cooldown.",
-                color=discord.Color.orange()
-            )
-            embed.add_field(name="Remaining", value=format_remaining(remaining), inline=True)
-            embed.add_field(name="Ends", value=format_discord_time(existing_end), inline=True)
-
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-
-        cursor.execute(
-            "DELETE FROM timers WHERE guild_id=? AND gang_name=?",
-            (guild.id, gang.lower())
-        )
-        conn.commit()
-
-    end_time = datetime.now(timezone.utc) + delta
-
-    cursor.execute(
-        "INSERT INTO timers (guild_id, gang_name, end_time, channel_id) VALUES (?, ?, ?, ?)",
-        (guild.id, gang.lower(), end_time.isoformat(), TIMER_CHANNEL_ID)
-    )
-    conn.commit()
-
-    schedule_timer_tasks(guild.id, TIMER_CHANNEL_ID, gang, end_time)
-
-    embed = discord.Embed(
-        title="✅ Breaching Cooldown Started",
-        description=f"Breaching cooldown started for **{gang}**.",
-        color=discord.Color.blue(),
-        timestamp=datetime.now(timezone.utc)
-    )
-    embed.add_field(name="Duration", value=duration, inline=True)
-    embed.add_field(name="Warning", value=f"{WARNING_MINUTES} mins before end", inline=True)
-    embed.add_field(name="Ends", value=format_discord_time(end_time), inline=False)
-    embed.set_footer(text=f"Started by {interaction.user.display_name}")
-
-    await timer_channel.send(embed=embed)
-    await acknowledge_redirect(interaction, "Posted breaching cooldown")
-
-
 @bot.tree.command(name="grace", description="Start a grace timer")
 @app_commands.choices(gang=[
     app_commands.Choice(name="GenCorp", value="GenCorp"),
@@ -1802,111 +1549,7 @@ async def grace_cmd(
     )
 
 
-@bot.tree.command(name="timecheck", description="Check breaching timer")
-@app_commands.describe(gang="Gang name")
-async def timecheck_cmd(interaction: discord.Interaction, gang: str) -> None:
-    guild, timer_channel = await ensure_private_guild_and_timer_channel(interaction)
-
-    if guild is None or timer_channel is None:
-        return
-
-    cursor.execute(
-        "SELECT end_time FROM timers WHERE guild_id=? AND gang_name=?",
-        (guild.id, gang.lower())
-    )
-    row = cursor.fetchone()
-
-    if not row:
-        await interaction.response.send_message(
-            embed=discord.Embed(
-                title="📭 No Timer Found",
-                description=f"No active breaching cooldown was found for **{gang}**.",
-                color=discord.Color.light_grey()
-            ),
-            ephemeral=True
-        )
-        return
-
-    end_time = parse_db_time(row[0])
-    remaining = end_time - datetime.now(timezone.utc)
-
-    if remaining.total_seconds() <= 0:
-        embed = discord.Embed(
-            title="⏰ Breaching Cooldown Finished",
-            description=f"**{gang}** can already breach again.",
-            color=discord.Color.green()
-        )
-        await timer_channel.send(embed=embed)
-        await acknowledge_redirect(interaction, "Posted breaching cooldown status")
-        return
-
-    embed = discord.Embed(
-        title="⏳ Breaching Cooldown Status",
-        description=f"Current breaching cooldown for **{gang}**.",
-        color=discord.Color.blurple(),
-        timestamp=datetime.now(timezone.utc)
-    )
-    embed.add_field(name="Remaining", value=format_remaining(remaining), inline=True)
-    embed.add_field(name="Ends", value=format_discord_time(end_time), inline=True)
-
-    await timer_channel.send(embed=embed)
-    await acknowledge_redirect(interaction, "Posted breaching cooldown status")
-
-
-@bot.tree.command(name="timecancel", description="Cancel breaching timer")
-@app_commands.describe(gang="Gang name")
-async def timecancel_cmd(interaction: discord.Interaction, gang: str) -> None:
-    guild, timer_channel = await ensure_private_guild_and_timer_channel(interaction)
-
-    if guild is None or timer_channel is None:
-        return
-
-    cursor.execute(
-        "SELECT 1 FROM timers WHERE guild_id=? AND gang_name=?",
-        (guild.id, gang.lower())
-    )
-    exists = cursor.fetchone()
-
-    if not exists:
-        await interaction.response.send_message(
-            embed=discord.Embed(
-                title="📭 No Timer Found",
-                description=f"No active breaching cooldown was found for **{gang}**.",
-                color=discord.Color.light_grey()
-            ),
-            ephemeral=True
-        )
-        return
-
-    key = timer_key(guild.id, gang)
-
-    if key in timer_tasks:
-        timer_tasks[key].cancel()
-        del timer_tasks[key]
-
-    if key in warning_tasks:
-        warning_tasks[key].cancel()
-        del warning_tasks[key]
-
-    cursor.execute(
-        "DELETE FROM timers WHERE guild_id=? AND gang_name=?",
-        (guild.id, gang.lower())
-    )
-    conn.commit()
-
-    embed = discord.Embed(
-        title="🛑 Breaching Cooldown Cancelled",
-        description=f"Breaching cooldown for **{gang}** has been cancelled.",
-        color=discord.Color.red(),
-        timestamp=datetime.now(timezone.utc)
-    )
-    embed.set_footer(text=f"Cancelled by {interaction.user.display_name}")
-
-    await timer_channel.send(embed=embed)
-    await acknowledge_redirect(interaction, "Posted cancellation")
-
-
-@bot.tree.command(name="timelist", description="Show all timers")
+@bot.tree.command(name="timelist", description="Show grace periods")
 async def timelist_cmd(interaction: discord.Interaction) -> None:
     guild, timer_channel = await ensure_private_guild_and_timer_channel(interaction)
 
@@ -1916,40 +1559,13 @@ async def timelist_cmd(interaction: discord.Interaction) -> None:
     now = datetime.now(timezone.utc)
 
     embed = discord.Embed(
-        title="⏳ Active Timers",
-        description="Current breaching cooldown and grace timers in this server.",
+        title="⏳ Active Grace Timers",
+        description="Current grace timers in this server.",
         color=discord.Color.green(),
         timestamp=datetime.now(timezone.utc)
     )
 
     active_found = False
-
-    cursor.execute(
-        "SELECT gang_name, end_time FROM timers WHERE guild_id=? ORDER BY end_time ASC",
-        (guild.id,)
-    )
-    cooldown_rows = cursor.fetchall()
-
-    for gang_name, end_time_str in cooldown_rows:
-        end_time = parse_db_time(end_time_str)
-        remaining = end_time - now
-
-        if remaining.total_seconds() > 0:
-            active_found = True
-            embed.add_field(
-                name=f"Breaching — {gang_name.capitalize()}",
-                value=(
-                    f"Remaining: **{format_remaining(remaining)}**\n"
-                    f"Ends: {format_discord_time(end_time)}"
-                ),
-                inline=False
-            )
-        else:
-            cursor.execute(
-                "DELETE FROM timers WHERE guild_id=? AND gang_name=?",
-                (guild.id, gang_name.lower())
-            )
-            conn.commit()
 
     cursor.execute(
         "SELECT gang_name, start_time, end_time FROM grace_timers WHERE guild_id=? ORDER BY end_time ASC",
@@ -1982,8 +1598,8 @@ async def timelist_cmd(interaction: discord.Interaction) -> None:
 
     if not active_found:
         embed = discord.Embed(
-            title="📭 No Active Timers",
-            description="There are currently no breaching cooldowns or grace timers running.",
+            title="📭 No Active Grace Timers",
+            description="There are currently no grace timers running.",
             color=discord.Color.light_grey()
         )
 
@@ -2066,6 +1682,7 @@ async def safe_cmd(interaction: discord.Interaction) -> None:
 
 
 @bot.tree.command(name="kos", description="Post a KOS alert with optional grace")
+@app_commands.autocomplete(gang=gang_name_autocomplete)
 @app_commands.describe(
     gang="Gang name",
     grace="Grace until KOS starts. HH:MM:SS format. Leave blank for no grace"
@@ -2127,13 +1744,32 @@ async def kos_cmd(
 
     embed.set_footer(text=f"Called by {interaction.user.display_name}")
 
+    await interaction.response.defer(ephemeral=True)
     await kos_channel.send(
         content=role_ping,
         embed=embed
     )
 
-    await interaction.response.send_message(
-        f"✅ Posted KOS for **{gang}** in <#{KOS_CHANNEL_ID}>.",
+    result = "No matching gang on the beef board."
+    try:
+        with conn:
+            updated = conn.execute(
+                "UPDATE gang_statuses SET status='NO BEEF' WHERE name=?", (gang,)
+            ).rowcount
+    except sqlite3.Error as exc:
+        print(f"KOS beef reset failed: {exc}")
+        result = "Could not save the beef reset. Use /gangstatus."
+    else:
+        if updated:
+            result = "Beef reset to NO BEEF."
+            try:
+                await publish_gang_board(interaction.guild)
+            except Exception as exc:
+                print(f"KOS board refresh failed: {exc}")
+                result += " Board refresh failed. Use /gangstatusrefresh."
+
+    await interaction.followup.send(
+        f"? Posted KOS for **{gang}** in <#{KOS_CHANNEL_ID}>. {result}",
         ephemeral=True
     )
 
