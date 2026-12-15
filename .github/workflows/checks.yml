@@ -29,3 +29,17 @@ jobs:
       - run: python -m pip check
       - run: python -m compileall -q .
       - run: python -m unittest discover -v
+  promote:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Advance the Railway branch only for a passing, current release
+        run: |
+          test "$(git ls-remote origin refs/heads/test | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/production
