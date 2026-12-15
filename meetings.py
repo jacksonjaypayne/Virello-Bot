@@ -1,3 +1,5 @@
+import configuration as cfg
+import usage
 """Consent-gated voice minutes. Audio and transcript never go to disk."""
 import asyncio
 from collections import Counter
@@ -19,7 +21,6 @@ from discord.ext.voice_recv.gateway import hook as voice_hook
 from discord.gateway import DiscordVoiceWebSocket
 from discord.voice_state import ConnectionFlowState, VoiceConnectionState
 
-NOTES_ID = 1582209591591182478
 NO_PINGS = discord.AllowedMentions.none()
 TITLE = "Virello meeting minutes"
 active = None
@@ -40,7 +41,19 @@ class ServiceError(RuntimeError):
         super().__init__(f"OpenAI HTTP {status}")
 
 
-async def api(path, *, form=None, **body):
+async def api(path, *, form=None, audio_seconds=0, audio_model=None, **body):
+    result = None
+    try:
+        result = await request_api(path, form=form, **body)
+        return result
+    finally:
+        try:
+            usage.record(audio_model or body.get("model", "unknown"), audio_seconds, result)
+        except Exception as exc:
+            print(f"AI usage recording failed ({type(exc).__name__})")
+
+
+async def request_api(path, *, form=None, **body):
     key = os.environ["OPENAI_API_KEY"]
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=90)) as client:
         async with client.post("https://api.openai.com/v1/" + path,
@@ -59,9 +72,10 @@ async def transcribe(pcm):
         wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
         wav.writeframes(pcm)
     form = aiohttp.FormData()
-    form.add_field("model", os.getenv("MEETING_TRANSCRIBE_MODEL", "gpt-transcribe"))
+    model = os.getenv("MEETING_TRANSCRIBE_MODEL", "gpt-transcribe")
+    form.add_field("model", model)
     form.add_field("file", out.getvalue(), filename="speech.wav", content_type="audio/wav")
-    return (await api("audio/transcriptions", form=form))["text"].strip()
+    return (await api("audio/transcriptions", form=form, audio_seconds=len(pcm)/32000, audio_model=model))["text"].strip()
 
 
 async def summarize(lines):
@@ -249,7 +263,7 @@ async def reply(i, text):
 
 
 def leader(i):
-    return i.guild_id == private_id and any(r.name.casefold() == "leadership" for r in i.user.roles)
+    return i.guild_id == private_id and any(cfg.matches(r, "leadership") for r in i.user.roles)
 
 
 class Consent(discord.ui.View):
@@ -547,7 +561,7 @@ async def gateway_down():
 def destination(i):
     if not leader(i):
         return None
-    channel = i.guild.get_channel(NOTES_ID)
+    channel = i.guild.get_channel(cfg.channels['notes'])
     if not isinstance(channel, discord.TextChannel) or not channel.permissions_for(i.user).view_channel:
         return None
     return channel

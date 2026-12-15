@@ -1,3 +1,6 @@
+import configuration as cfg
+import usage
+import releases
 """Production operations for the private Virello guild."""
 import asyncio
 import io
@@ -19,11 +22,9 @@ from nacl.public import PublicKey, SealedBox
 
 import meetings
 
-ANNOUNCEMENTS_ID = 1483988010885320705
 SYDNEY = ZoneInfo("Australia/Sydney")
 QUIET = discord.AllowedMentions.none()
 PUBLIC_KEY = bytes.fromhex("28329973300425e32cc205640c5a5076e020f8e61da0d533dc5a04bf18109b71")
-VERSION = "2.1.0"
 started = time.monotonic()
 errors = deque(maxlen=40)
 recent = {}
@@ -60,7 +61,7 @@ def configure(client, connection, guild_id, sheets_probe):
     """)
     if "channel_id" not in {row[1] for row in db.execute("PRAGMA table_info(planned_meetings)")}:
         with db:
-            db.execute(f"ALTER TABLE planned_meetings ADD COLUMN channel_id INTEGER NOT NULL DEFAULT {meetings.NOTES_ID}")
+            db.execute(f"ALTER TABLE planned_meetings ADD COLUMN channel_id INTEGER NOT NULL DEFAULT {cfg.channels['notes']}")
     # Recover names from pre-upgrade audit entries. New events use explicit names.
     if not setting("history_migrated"):
         with db:
@@ -266,9 +267,9 @@ async def botstatus(i: discord.Interaction):
     mins = int((time.monotonic()-started)/60)
     ping = f"{bot.latency*1000:.0f} ms" if math.isfinite(bot.latency) else "Reconnecting"
     build = os.getenv("RAILWAY_GIT_COMMIT_SHA", "local")[:8]
-    await meetings.reply(i, f"**Virello v{VERSION} • {build}**\nUptime {mins//60}h {mins%60}m • Discord {ping}\n"
+    await meetings.reply(i, f"**Virello v{releases.VERSION} • {build}**\nUptime {mins//60}h {mins%60}m • Discord {ping}\n"
                          f"SQLite • {health}\nLocal snapshot • {local_backup}\nOff-site • {offsite}\n"
-                         f"Google Sheets • {sheets}\nOpenAI • {ai}\nLast AI request • {api_status}\n"
+                         f"Google Sheets • {sheets}\nOpenAI • {ai}\n{usage.summary(usage.month())}\nLast AI request • {api_status}\n"
                          f"Developer log • {'Ready' if private_channel else 'Unavailable'} • {len(errors)} queued")
 
 
@@ -321,7 +322,7 @@ class LoggedView(discord.ui.View):
 async def announcements(i):
     if not await access(i):
         return None
-    channel = i.guild.get_channel(ANNOUNCEMENTS_ID)
+    channel = i.guild.get_channel(cfg.channels['announcements'])
     if not isinstance(channel, discord.TextChannel) or channel.guild.id != guild:
         await meetings.reply(i, "Announcements is missing or hidden from the bot.")
         return None
@@ -337,12 +338,12 @@ class RSVP(LoggedView):
         super().__init__(timeout=None)
 
     async def respond(self, i, answer):
-        if i.guild_id != guild or i.channel_id != ANNOUNCEMENTS_ID:
+        if i.guild_id != guild or i.channel_id != cfg.channels['announcements']:
             return await meetings.reply(i, "Use the original meeting invitation.")
         await i.response.defer(ephemeral=True, thinking=True)
         async with rsvp_lock:
             row = db.execute("SELECT id FROM planned_meetings WHERE message=? AND channel_id=? AND cancelled=0 AND starts>?",
-                             (i.message.id, ANNOUNCEMENTS_ID, time.time())).fetchone()
+                             (i.message.id, cfg.channels['announcements'], time.time())).fetchone()
             if not row:
                 return await meetings.reply(i, "RSVPs have closed.")
             with db:
@@ -378,7 +379,7 @@ async def meetingschedule(i: discord.Interaction, when: str, title: app_commands
     await i.response.defer(ephemeral=True, thinking=True)
     with db:
         key = db.execute("INSERT INTO planned_meetings(title,starts,host,reminder,channel_id) VALUES(?,?,?,?,?)",
-                         (title,stamp,i.user.id,reminder_stage(stamp-time.time()),ANNOUNCEMENTS_ID)).lastrowid
+                         (title,stamp,i.user.id,reminder_stage(stamp-time.time()),cfg.channels['announcements'])).lastrowid
     try:
         message = await channel.send(embed=event_embed(key), view=RSVP(), allowed_mentions=QUIET)
     except Exception:
@@ -424,14 +425,14 @@ async def move_invitations(channel, now):
     # Rebuild only future invitation cards from the scheduler. Never copy notes or history.
     rows = db.execute("""SELECT id,message FROM planned_meetings WHERE channel_id=?
                       AND cancelled=0 AND starts>? AND message IS NOT NULL""",
-                      (meetings.NOTES_ID,now)).fetchall()
+                      (cfg.channels['notes'],now)).fetchall()
     for key,old_id in rows:
         posted = await channel.send(embed=event_embed(key), view=RSVP(), allowed_mentions=QUIET)
         with db:
             db.execute("UPDATE planned_meetings SET channel_id=?,message=? WHERE id=?",
-                       (ANNOUNCEMENTS_ID,posted.id,key))
+                       (cfg.channels['announcements'],posted.id,key))
         print(f"Moved scheduled invitation #{key} to Announcements", flush=True)
-        old_channel = bot.get_channel(meetings.NOTES_ID)
+        old_channel = bot.get_channel(cfg.channels['notes'])
         if old_channel:
             try:
                 await old_channel.get_partial_message(old_id).edit(
@@ -444,14 +445,14 @@ async def move_invitations(channel, now):
 
 
 async def reminders(now):
-    channel = bot.get_channel(ANNOUNCEMENTS_ID)
+    channel = bot.get_channel(cfg.channels['announcements'])
     if not channel or channel.guild.id != guild:
         return
     async with rsvp_lock:
         await move_invitations(channel, now)
         rows = db.execute("""SELECT id,title,starts,message,reminder FROM planned_meetings
             WHERE channel_id=? AND cancelled=0 AND message IS NOT NULL AND starts BETWEEN ? AND ? AND reminder<3""",
-            (ANNOUNCEMENTS_ID,now-120,now+3600)).fetchall()
+            (cfg.channels['announcements'],now-120,now+3600)).fetchall()
         for key,title,stamp,message,last in rows:
             stage = reminder_stage(stamp-now)
             if stage <= last:
@@ -472,7 +473,7 @@ def task_embed(key):
     task,owner,status,source = db.execute(
         "SELECT task,owner,status,source FROM meeting_actions WHERE id=?", (key,)).fetchone()
     who = f"<@{owner}>" if owner else "Unassigned • Leadership can use /meetingassign"
-    link = f"https://discord.com/channels/{guild}/{meetings.NOTES_ID}/{source}"
+    link = f"https://discord.com/channels/{guild}/{cfg.channels['notes']}/{source}"
     return discord.Embed(title=f"Action #{key} • {status}", description=f"{task}\n\n{who} • [Minutes]({link})",
                          color=0x3C9674 if status == "Done" else 0x386B9C)
 
@@ -485,7 +486,7 @@ def matched_owner(name, attended):
 
 
 async def post_actions(notes, source, actions, attended):
-    if notes.guild.id != guild or notes.id != meetings.NOTES_ID:
+    if notes.guild.id != guild or notes.id != cfg.channels['notes']:
         return
     for action in actions[:8]:
         task = discord.utils.escape_markdown(" ".join(action["task"].split())[:300])
@@ -525,7 +526,7 @@ class ActionView(LoggedView):
             self.remove_item(self.reject)
 
     async def change(self,i,target):
-        if i.guild_id != guild or i.channel_id != meetings.NOTES_ID:
+        if i.guild_id != guild or i.channel_id != cfg.channels['notes']:
             return await meetings.reply(i, "Use the original task message.")
         row = db.execute("SELECT id,owner,status FROM meeting_actions WHERE message=?", (i.message.id,)).fetchone()
         if not row:
@@ -577,7 +578,7 @@ async def meetingassign(i: discord.Interaction, task_id: int, member: discord.Me
 
 @app_commands.command(name="meetingtasks", description="Show pending and accepted meeting actions")
 async def meetingtasks(i: discord.Interaction, page: app_commands.Range[int,1,100000]=1):
-    notes = i.guild.get_channel(meetings.NOTES_ID) if i.guild_id == guild else None
+    notes = i.guild.get_channel(cfg.channels['notes']) if i.guild_id == guild else None
     if not notes or not notes.permissions_for(i.user).view_channel or not notes.permissions_for(i.user).read_message_history:
         return await meetings.reply(i,"Meeting Notes access required.")
     rows = db.execute("""SELECT id,task,owner,status,message FROM meeting_actions
@@ -609,15 +610,15 @@ async def maintenance():
 
 
 def start():
-    channel = bot.get_channel(ANNOUNCEMENTS_ID)
+    channel = bot.get_channel(cfg.channels['announcements'])
     if isinstance(channel, discord.TextChannel) and channel.guild.id == guild:
         perms = channel.permissions_for(channel.guild.me)
         print(f"Announcement routing {channel.id}: can post={perms.view_channel and perms.send_messages and perms.embed_links}", flush=True)
     else:
         print("Announcement routing: channel unavailable", flush=True)
-    notes = bot.get_channel(meetings.NOTES_ID)
+    notes = bot.get_channel(cfg.channels['notes'])
     if isinstance(notes, discord.TextChannel) and notes.guild.id == guild:
-        other_access = any(role.name.casefold() != "leadership" and not role.permissions.administrator
+        other_access = any(not cfg.matches(role, "leadership") and not role.permissions.administrator
                            and not role.is_bot_managed() and notes.permissions_for(role).view_channel
                            for role in notes.guild.roles)
         print(f"Meeting Notes visible to non-leadership roles={other_access}", flush=True)

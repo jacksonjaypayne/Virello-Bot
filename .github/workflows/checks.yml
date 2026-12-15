@@ -28,6 +28,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m pip check
       - run: python -m compileall -q .
+      - run: python main.py
       - run: python -m unittest discover -v
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/test'
