@@ -6,3 +6,5 @@ personal-assistant-422105-0b8ca13b3247.json
 backups/
 .env
 __pycache__/
+*.key
+*.sealed

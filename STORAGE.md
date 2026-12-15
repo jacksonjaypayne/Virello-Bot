@@ -1,4 +1,4 @@
-﻿# Virello storage and recovery
+# Virello storage and recovery
 
 Run one bot instance per SQLite database. Before replacing a running container, preserve its current database with SQLite's online backup API. A fresh mount does not migrate an existing database. Never commit the database or upload it to a public channel.
 
@@ -16,3 +16,15 @@ The bot checks at startup and hourly. The first successful snapshot per UTC date
 For recovery, stop the bot, preserve the database and any journal or WAL files together, and copy the chosen snapshot to a new database filename on the volume. Point DATABASE_PATH at that copy and restart. Verify the saved data and /storagecheck before retiring the original.
 
 Run python -m unittest test_bot for isolated tests.
+
+## Private off-site recovery
+
+The bot creates virello-developer-log with access for the bot and server administrators. It needs Manage Channels and permission to create private overwrites. Keep the channel private. The bot checks the audience before uploading, encrypts each daily SQLite snapshot with the public key in operations.py and reads the attachment back to compare its contents. The 14-snapshot limit applies to Railway. Discord attachments remain until removed. A restored database may predate its own upload record, so restoration can produce a duplicate snapshot.
+
+Keep the 32-byte Virello-recovery.key outside Discord, Railway and the repository. Store another copy in a secure vault. Losing the key makes the encrypted attachments unrecoverable.
+
+Download a known backup from the bot's own message. From a checkout with PyNaCl installed, run the following locally.
+
+    python recover.py downloaded.sqlite3.sealed Virello-recovery.key recovered.db
+
+The recovery utility authenticates the encrypted file against corruption, checks SQLite integrity and creates a new file. Verify the source and date separately. Follow the recovery steps above to bring the bot back online. Never upload the private key.

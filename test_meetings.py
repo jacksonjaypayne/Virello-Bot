@@ -78,7 +78,7 @@ class MeetingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sink.errors, 0)
         self.assertGreater(sink.size, 6400)
         with patch.object(m, "transcribe", return_value="Agreed on Friday.") as stt, \
-                patch.object(m, "summarize", return_value="Meet on Friday.") as summary:
+                patch.object(m, "summarize", return_value=("Meet on Friday.", [])) as summary:
             await m.control(self.interaction(), "finish")
             stt.assert_awaited_once()
             summary.assert_awaited_once()

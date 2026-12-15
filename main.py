@@ -1,6 +1,7 @@
 import os
 import storage
 import meetings
+import operations as ops
 import json
 import asyncio
 import sqlite3
@@ -252,6 +253,7 @@ async def warehouse_daily_reset_loop() -> None:
             last_warehouse_reset_date = today_key
             print(f"Daily warehouse reset complete. Rows updated: {updated_count}")
         except Exception as e:
+            ops.report("warehouse_daily_reset_loop", e)
             print(f"Daily warehouse reset failed: {e}")
 
 # =========================
@@ -464,7 +466,15 @@ def build_gang_board() -> str:
     # Fixed column widths keep both sections aligned, including longer gang names.
     gang_width = max(16, min(32, max((len(row[0]) for row in conn.execute(
         "SELECT name FROM gang_statuses").fetchall()), default=0) + 2))
-    status_width = max(map(len, GANG_STATUSES))
+    now = datetime.now(timezone.utc)
+    active_grace = {}
+    for name, start, end in conn.execute(
+            "SELECT gang_name,start_time,end_time FROM grace_timers WHERE guild_id=? ORDER BY end_time",
+            (PRIVATE_GUILD_ID,)):
+        expiry = parse_db_time(end)
+        if parse_db_time(start) <= now < expiry:
+            active_grace[normalized_gang_name(name)] = format_remaining(expiry - now)
+    status_width = 14 if active_grace else max(map(len, GANG_STATUSES))
     divider = "─" * (gang_width + status_width)
     for category, title in [("syndicated", "SYNDICATED GANGS"), ("registered", "REGISTERED GANGS")]:
         lines.extend([
@@ -480,22 +490,11 @@ def build_gang_board() -> str:
             (category,)
         ).fetchall()
         for name, status in rows:
-            # Grace is a temporary display overlay; the saved beef status is untouched.
-            grace_rows = conn.execute(
-                """SELECT gang_name, start_time, end_time FROM grace_timers
-                   WHERE guild_id=? ORDER BY end_time DESC""",
-                (PRIVATE_GUILD_ID,)
-            ).fetchall()
-            grace_row = next(
-                ((start, end) for stored_name, start, end in grace_rows
-                 if normalized_gang_name(stored_name) == normalized_gang_name(name)),
-                None
-            )
-            if grace_row:
-                now = datetime.now(timezone.utc)
-                if parse_db_time(grace_row[0]) <= now < parse_db_time(grace_row[1]):
-                    status = "GRACE"
-            lines.append(f"{name:<{gang_width}}{colors.get(status, white)}{status}{reset}")
+            remaining = active_grace.get(normalized_gang_name(name))
+            if remaining:
+                status = "GRACE"
+            suffix = f" {remaining}" if remaining else ""
+            lines.append(f"{name:<{gang_width}}{colors.get(status, white)}{status}{suffix}{reset}")
         lines.append("")
     result = "```ansi\n" + "\n".join(lines).rstrip() + "\n```"
     if len(result) > 2000:
@@ -518,6 +517,7 @@ async def gang_grace_board_loop() -> None:
         await publish_gang_board(guild)
         _last_gang_board_content = content
     except Exception as exc:
+        ops.report("gang_grace_board_loop", exc)
         print(f"Grace status board update failed: {exc}")
 
 async def require_gang_leadership(interaction: discord.Interaction) -> bool:
@@ -552,9 +552,11 @@ async def gang_name_autocomplete(interaction: discord.Interaction, current: str)
             if normalized_gang_name(current) in normalized_gang_name(n)][:25]
 
 
-def record(interaction, action, detail):
-    conn.execute("INSERT INTO leadership_audit(created,actor,action,detail) VALUES(?,?,?,?)",
+def record(interaction, action, detail, gang=None):
+    entry = conn.execute("INSERT INTO leadership_audit(created,actor,action,detail) VALUES(?,?,?,?)",
                  (int(datetime.now(timezone.utc).timestamp()), interaction.user.id, action, detail))
+    if gang is not None:
+        ops.index_history(entry.lastrowid, gang)
 
 
 def log_action(interaction, action, detail):
@@ -570,7 +572,11 @@ async def backup_loop():
     global backup_status
     try:
         backup_status = await asyncio.to_thread(storage.backup, DATABASE_PATH) or "In memory"
+        if DATABASE_PATH != ":memory:":
+            await ops.backup_result(backup_status)
     except Exception as exc:
+        ops.report("backup_loop", exc)
+        ops.local_backup = "Failed"
         backup_status = f"Failed: {type(exc).__name__}. Retrying in one hour."
         print(f"SQLite backup failed: {exc}")
 
@@ -585,7 +591,7 @@ async def storagecheck_cmd(interaction: discord.Interaction):
     await interaction.response.send_message(
         f"Database: {DATABASE_PATH}\nID: {info['database_id']} ? Starts: {info['starts']}\n"
         f"Railway volume: {'path matches' if on_volume else 'unverified'}\n"
-        f"Daily backup: {backup_status}\nCompare the ID before and after a redeploy.",
+        f"Daily backup: {backup_status}\nOff-site: {ops.offsite}\nCompare the ID before and after a redeploy.",
         ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -692,7 +698,7 @@ async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str
         with conn:
             conn.execute("INSERT INTO gang_statuses VALUES (?, ?, ?, ?)", (name, category, status,
                 conn.execute("SELECT COALESCE(MAX(sort_order), -1)+1 FROM gang_statuses").fetchone()[0]))
-            record(interaction, "Gang added", f"{name} ({category}): {status}")
+            record(interaction, "Gang added", f"{name} ({category}): {status}", name)
             build_gang_board()
     except (ValueError, sqlite3.Error) as exc:
         await interaction.followup.send(f"Could not add gang: {exc}", ephemeral=True)
@@ -701,6 +707,7 @@ async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ Added **{name}** ({category}, {status}). Updated {msg.jump_url}", ephemeral=True)
     except Exception as e:
+        ops.report("gangadd_cmd", e)
         await interaction.followup.send(f"❌ Saved gang, but could not update board: {e}", ephemeral=True)
 
 @app_commands.guilds(discord.Object(id=PRIVATE_GUILD_ID))
@@ -723,7 +730,7 @@ async def change_status(interaction, gang, status):
         row = conn.execute("SELECT status FROM gang_statuses WHERE name=?", (gang,)).fetchone()
         if row and status in GANG_STATUSES:
             conn.execute("UPDATE gang_statuses SET status=? WHERE name=?", (status, gang))
-            record(interaction, "Status", f"{gang}: {row[0]} -> {status}")
+            record(interaction, "Status", f"{gang}: {row[0]} -> {status}", gang)
     if not row or status not in GANG_STATUSES:
         await interaction.followup.send("Selection expired. Try again.", ephemeral=True)
         return
@@ -731,6 +738,7 @@ async def change_status(interaction, gang, status):
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ **{gang}** is now **{status}**. Updated {msg.jump_url}", ephemeral=True)
     except Exception as e:
+        ops.report("change_status", e)
         await interaction.followup.send(f"❌ Status saved, but board update failed: {e}", ephemeral=True)
     return True
 
@@ -748,11 +756,12 @@ async def gangremove_cmd(interaction: discord.Interaction, gang: str):
     await interaction.response.defer(ephemeral=True)
     with conn:
         if conn.execute("DELETE FROM gang_statuses WHERE name=?", (gang,)).rowcount:
-            record(interaction, "Gang removed", gang)
+            record(interaction, "Gang removed", gang, gang)
     try:
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ Removed **{gang}**. Updated {msg.jump_url}", ephemeral=True)
     except Exception as e:
+        ops.report("gangremove_cmd", e)
         await interaction.followup.send(f"❌ Gang removed, but board update failed: {e}", ephemeral=True)
 
 @app_commands.guilds(discord.Object(id=PRIVATE_GUILD_ID))
@@ -765,104 +774,93 @@ async def gangstatusrefresh_cmd(interaction: discord.Interaction):
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ Refreshed {msg.jump_url}", ephemeral=True)
     except Exception as e:
+        ops.report("gangstatusrefresh_cmd", e)
         await interaction.followup.send(f"❌ {e}", ephemeral=True)
 
 # =========================
-# COMMAND GUIDE (ONE MESSAGE, UPDATED ON STARTUP)
-# =========================
-def build_command_guide() -> discord.Embed:
-    embed = discord.Embed(
-        title="📖 Virello Bot — Command Guide",
-        description="Available slash commands and what they do. Commands may be restricted by server, channel, or role.",
-        color=discord.Color.green(),
-    )
-    embed.add_field(name="Meeting notes (Leadership)", value=(
-        "Join voice and use /meeting. Everyone must agree in voice chat.\n"
-        "/meetingpause, /meetingresume, /meetingover or /meetingcancel.\n"
-        f"/meetinghistory, /meetingattendance and /meetingsearch use <#{meetings.NOTES_ID}>."
-    ), inline=False)
-    embed.add_field(name="🔵 Grace", value=(
-        "`/grace` — Schedule a gang's grace period; the status board shows GRACE while active and restores its prior status afterward.\n"
-        "`/timelist` — List grace periods.\n"
-        f"Grace announcements: <#{GRACE_CHANNEL_ID}>"
-    ), inline=False)
-    embed.add_field(name="🚨 Gang Operations", value=(
-        "`/kos` — Announce Kill on Sight for a gang, and reset its beef to NO BEEF, even with a delayed start.\n"
-        "`/safe` — Announce that the compound is safe.\n"
-        "`/unsafe` — Announce that the compound is unsafe."
-    ), inline=False)
-    embed.add_field(name="📋 Gang Status Board (Leadership)", value=(
-        "`/gangadd` — Add a Syndicated or Registered gang.\n"
-        "`/gangstatus` — Change a gang to SHOOTING, NO BEEF, WAR, or BREACHING.\n"
-        "`/gangremove` — Remove a gang from the board.\n"
-        "`/gangstatusrefresh` — Refresh the existing status message.\n"
-        "Use Change status on the board. /auditlog shows changes and /storagecheck shows backup health.\n"
-        f"Board: <#{GANG_STATUS_CHANNEL_ID}>"
-    ), inline=False)
-    embed.add_field(name="📦 Warehouse & EV", value=(
-        "`/pricelist` — Show current warehouse sale prices (public price category; EV must be available).\n"
-        "`/warehousecost` — Calculate the sale price of requested items (public price category).\n"
-        "`/evavailable` — Enable or disable public price list access (Leadership; private server).\n"
-        "`/warehousereset` — Manually reset warehouse counts (private server)."
-    ), inline=False)
-    embed.add_field(name="📍 Historical Vendor Map", value=(
-        "`/vendormap` — Display saved vendor locations on the map.\n"
-        "`/vendorlist` — List vendor coordinates.\n"
-        "`/vendoradd`, `/vendoredit`, `/vendorremove` — Manage vendors (Leadership).\n"
-        "`/vendorcalibrate` — Set map reference points (Leadership).\n"
-        "`/vendor` — View a vendor door screenshot and coordinates.\n"
-        "`/vendorimage` — Upload or replace a door screenshot (Leadership).\n"
-        "`/vendorimageremove` — Remove a door screenshot (Leadership)."
-    ), inline=False)
-    embed.set_footer(text="This guide is maintained automatically by the bot")
+# Each guide uses a different message ID and can recover independently.
+ADMIN_GUIDE_CHANNEL_ID = 1582218162588360945
+guide_lock = asyncio.Lock()
+
+
+def build_command_guide(admin=False):
+    if not admin:
+        embed = discord.Embed(title="?? Virello Bot ? Command Guide", color=0x32865F,
+                              description="Member commands ? Some commands require a specific channel.")
+        sections = {
+            "Meetings": f"RSVP with **Going**, **Maybe** or **Decline** in <#{meetings.NOTES_ID}>.\n"
+                        "Use `/meetingtasks` to see your proposed and accepted actions. Use the buttons to accept, decline or finish a task.",
+            "Gang operations": "`/grace` schedules a grace period. `/timelist` lists active and upcoming periods.\n"
+                               "`/kos` announces KOS and resets the gang to NO BEEF.\n"
+                               "`/safe` and `/unsafe` announce the compound status.",
+            "Warehouse": "In the public price category, use `/pricelist` for current prices and `/warehousecost` for a quote.",
+            "Vendor locations": "`/vendormap` opens the map. `/vendorlist` lists locations.\n"
+                                "`/vendor` shows a door and coordinates. `/findvendor` searches by door or area."
+        }
+    else:
+        embed = discord.Embed(title="Virello Bot ? Admin Commands", color=0x5662B6,
+                              description="Leadership and administration ? Command access depends on your roles.")
+        sections = {
+            "Plan a meeting": "`/meetingschedule` posts an invitation in Meeting Notes. Enter Sydney time as YYYY-MM-DD HH:MM.\n"
+                              "`/meetingunschedule` cancels by invitation number.",
+            "Run a meeting": "`/meeting` requests everyone's consent in voice chat. `/meetingpause` and `/meetingresume` control recording.\n"
+                             "`/meetingover` publishes minutes. `/meetingcancel` discards the meeting.",
+            "Review minutes": "`/meetinghistory`, `/meetingattendance` and `/meetingsearch` retrieve notes.\n"
+                              "`/meetingtasks` lists open actions. `/meetingassign` proposes an owner by task number.",
+            "Beef board": f"Use **Change status** on <#{GANG_STATUS_CHANNEL_ID}> or `/gangstatus`. "
+                          "`/gangadd` and `/gangremove` edit the roster.\n"
+                          "`/beefhistory` shows past changes. `/gangstatusrefresh` redraws the board.",
+            "Warehouse and vendors": "`/evavailable` controls access to prices. `/warehousereset` resets daily counts.\n"
+                                      "`/vendoradd`, `/vendoredit` and `/vendorremove` manage records.\n"
+                                      "`/vendorimage` and `/vendorimageremove` manage photos. "
+                                      "`/vendorcalibrate` sets reference points. `/vendorrefresh` redraws the map.",
+            "Bot administration": "`/botstatus` checks uptime, integrations and backups. `/storagecheck` shows the database ID.\n"
+                                  "`/auditlog` shows changes. `/commandguide` updates both guides."
+        }
+    for name, value in sections.items():
+        embed.add_field(name=name, value=value, inline=False)
+    embed.set_footer(text="Updated automatically by Virello")
     return embed
 
 
-async def publish_command_guide() -> str:
-    """Create or update the command guide; return a human-readable result."""
-    channel = bot.get_channel(COMMAND_GUIDE_CHANNEL_ID)
-    if channel is None:
-        channel = await bot.fetch_channel(COMMAND_GUIDE_CHANNEL_ID)
-    if not isinstance(channel, discord.TextChannel):
-        raise RuntimeError(f"Command guide destination {COMMAND_GUIDE_CHANNEL_ID} is not a text channel")
-    if channel.guild.id != PRIVATE_GUILD_ID:
-        raise RuntimeError("Command guide channel is not in the configured private guild")
-
-    embed = build_command_guide()
-    row = conn.execute(
-        "SELECT setting_value FROM bot_settings WHERE setting_key=?",
-        ("command_guide_message_id",),
-    ).fetchone()
-    if row:
-        try:
-            message = await channel.fetch_message(int(row[0]))
-            if bot.user and message.author.id == bot.user.id:
-                await message.edit(embed=embed)
-                print(f"Command guide updated: {message.id}")
-                return f"Updated existing command guide ({message.id})"
-        except (discord.NotFound, ValueError):
-            pass
-
-    # Recover the guide if the local database was reset.
-    async for message in channel.history(limit=100):
-        if bot.user and message.author.id == bot.user.id and any(
-            e.title == embed.title for e in message.embeds
+async def publish_command_guide():
+    results = []
+    async with guide_lock:
+        for admin, channel_id, key in (
+            (False, COMMAND_GUIDE_CHANNEL_ID, "command_guide_message_id"),
+            (True, ADMIN_GUIDE_CHANNEL_ID, "admin_guide_message_id"),
         ):
-            await message.edit(embed=embed)
-            message_id = message.id
-            break
-    else:
-        message = await channel.send(embed=embed)
-        message_id = message.id
-
-    conn.execute(
-        "INSERT INTO bot_settings(setting_key,setting_value) VALUES(?,?) "
-        "ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value",
-        ("command_guide_message_id", str(message_id)),
-    )
-    conn.commit()
-    print(f"Command guide published: {message_id} in {channel.id}")
-    return f"Command guide published/updated in {channel.mention} ({message_id})"
+            try:
+                channel = bot.get_channel(channel_id) or await bot.fetch_channel(channel_id)
+                if not isinstance(channel, discord.TextChannel) or channel.guild.id != PRIVATE_GUILD_ID:
+                    raise ValueError("Wrong command channel")
+                embed = build_command_guide(admin)
+                message = None
+                saved = ops.setting(key)
+                if saved:
+                    try:
+                        current = await channel.fetch_message(int(saved))
+                        if current.author.id == bot.user.id:
+                            message = current
+                    except (discord.NotFound, ValueError):
+                        pass
+                if not message:
+                    async for current in channel.history(limit=100):
+                        if current.author.id == bot.user.id and any(e.title == embed.title for e in current.embeds):
+                            message = current
+                            break
+                if message:
+                    await message.edit(embed=embed)
+                else:
+                    message = await channel.send(embed=embed)
+                with conn:
+                    ops.put(key, message.id)
+                results.append(f"Updated <#{channel_id}>")
+                print(f"Guide updated in {channel_id} message {message.id}", flush=True)
+            except Exception as exc:
+                ops.report("Admin guide" if admin else "Member guide", exc)
+                results.append(f"Failed in <#{channel_id}> ({type(exc).__name__})")
+    return "\n".join(results)
 
 
 @app_commands.command(name="commandguide", description="Publish or refresh the bot command guide (Leadership only)")
@@ -879,8 +877,9 @@ async def commandguide_cmd(interaction: discord.Interaction) -> None:
     await interaction.response.defer(ephemeral=True)
     try:
         result = await publish_command_guide()
-        await interaction.followup.send(f"✅ {result}", ephemeral=True)
+        await interaction.followup.send(result, ephemeral=True)
     except Exception as exc:
+        ops.report("commandguide_cmd", exc)
         print(f"Command guide manual publish failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send(
             f"❌ Could not publish command guide: `{type(exc).__name__}: {exc}`",
@@ -1099,6 +1098,7 @@ async def notify_vendor_map_update(interaction: discord.Interaction, result: str
     try:
         result += "\n" + await publish_vendor_map()
     except Exception as exc:
+        ops.report("notify_vendor_map_update", exc)
         print(f"Vendor map publishing failed: {type(exc).__name__}: {exc}")
         result += f"\n⚠️ Vendor saved in Google Sheets, but map publishing failed: {exc}"
     await interaction.followup.send(result, ephemeral=True)
@@ -1116,6 +1116,7 @@ async def vendor_choices(interaction: discord.Interaction, current: str):
         return [app_commands.Choice(name=v["name"][:100], value=v["name"][:100])
                 for v in records if current.casefold() in v["name"].casefold()][:25]
     except Exception as exc:
+        ops.report("vendor_choices", exc)
         print(f"Vendor autocomplete failed: {exc}")
         return []
 
@@ -1148,6 +1149,7 @@ async def vendoradd_cmd(interaction: discord.Interaction, name: str, x: float, y
         else:
             await interaction.followup.send("❌ A vendor with that name already exists.", ephemeral=True)
     except Exception as exc:
+        ops.report("vendoradd_cmd", exc)
         await interaction.followup.send(f"❌ Could not save vendor: {exc}", ephemeral=True)
 
 
@@ -1175,6 +1177,7 @@ async def vendorlist_cmd(interaction: discord.Interaction):
         for text in chunks[:10]:
             await interaction.followup.send(text, ephemeral=True)
     except Exception as exc:
+        ops.report("vendorlist_cmd", exc)
         await interaction.followup.send(f"❌ Could not load vendors: {exc}", ephemeral=True)
 
 
@@ -1198,6 +1201,7 @@ async def vendorremove_cmd(interaction: discord.Interaction, name: str):
         else:
             await interaction.followup.send("❌ Vendor not found.", ephemeral=True)
     except Exception as exc:
+        ops.report("vendorremove_cmd", exc)
         await interaction.followup.send(f"❌ Could not remove vendor: {exc}", ephemeral=True)
 
 
@@ -1236,6 +1240,7 @@ async def vendoredit_cmd(interaction: discord.Interaction, name: str, x: float, 
         else:
             await interaction.followup.send("❌ Vendor not found.", ephemeral=True)
     except Exception as exc:
+        ops.report("vendoredit_cmd", exc)
         await interaction.followup.send(f"❌ Could not update vendor: {exc}", ephemeral=True)
 
 
@@ -1268,6 +1273,7 @@ async def vendorcalibrate_cmd(interaction: discord.Interaction,
         await asyncio.to_thread(save)
         await notify_vendor_map_update(interaction, "✅ Calibration saved. Check marker alignment against landmarks.")
     except Exception as exc:
+        ops.report("vendorcalibrate_cmd", exc)
         await interaction.followup.send(f"❌ Calibration failed: {exc}", ephemeral=True)
 
 
@@ -1320,6 +1326,7 @@ async def vendor_cmd(interaction: discord.Interaction, name: str):
     except (discord.NotFound, discord.Forbidden, ValueError) as exc:
         await interaction.followup.send(f"⚠️ Screenshot unavailable: {exc}", ephemeral=True)
     except Exception as exc:
+        ops.report("vendor_cmd", exc)
         print(f"Vendor lookup failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send("❌ Could not retrieve vendor details.", ephemeral=True)
 
@@ -1338,6 +1345,7 @@ async def vendor_filter_choices(interaction: discord.Interaction, current: str, 
         return [app_commands.Choice(name=value[:100], value=value[:100])
                 for value in sorted(unique.values(), key=str.casefold)[:25]]
     except Exception as exc:
+        ops.report("vendor_filter_choices", exc)
         print(f"Vendor filter autocomplete failed: {type(exc).__name__}: {exc}")
         return []
 
@@ -1358,8 +1366,9 @@ async def vendorrefresh_cmd(interaction: discord.Interaction):
     await interaction.response.defer(ephemeral=True)
     try:
         result = await publish_vendor_map()
-        await interaction.followup.send(f"✅ {result}", ephemeral=True)
+        await interaction.followup.send(result, ephemeral=True)
     except Exception as exc:
+        ops.report("vendorrefresh_cmd", exc)
         print(f"Vendor map refresh failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send(f"❌ Could not refresh vendor map: {exc}", ephemeral=True)
 
@@ -1410,6 +1419,7 @@ async def findvendor_cmd(interaction: discord.Interaction,
             header = f"🔎 **{len(matches)} vendor(s) found** — {heading}\n" if index == 0 else ""
             await interaction.followup.send(header + body, ephemeral=True)
     except Exception as exc:
+        ops.report("findvendor_cmd", exc)
         print(f"Find vendor failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send("❌ Could not search vendor locations.", ephemeral=True)
 
@@ -1467,6 +1477,7 @@ async def vendorimage_cmd(interaction: discord.Interaction, name: str, image: di
                 pass
         await interaction.followup.send(f"✅ Screenshot saved for **{discord.utils.escape_markdown(vendor['name'])}**. Members can use `/vendor` to view it.", ephemeral=True)
     except Exception as exc:
+        ops.report("vendorimage_cmd", exc)
         print(f"Vendor image upload failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send(f"❌ Screenshot upload failed: {exc}", ephemeral=True)
 
@@ -1503,6 +1514,7 @@ async def vendorimageremove_cmd(interaction: discord.Interaction, name: str):
             pass
         await interaction.followup.send("✅ Vendor screenshot removed.", ephemeral=True)
     except Exception as exc:
+        ops.report("vendorimageremove_cmd", exc)
         await interaction.followup.send(f"❌ Could not remove screenshot: {exc}", ephemeral=True)
 
 
@@ -1528,6 +1540,7 @@ async def vendormap_cmd(interaction: discord.Interaction):
     except ValueError as exc:
         await interaction.followup.send(f"❌ {exc}", ephemeral=True)
     except Exception as exc:
+        ops.report("vendormap_cmd", exc)
         print(f"Vendor map failed: {type(exc).__name__}: {exc}")
         await interaction.followup.send(f"❌ Map generation failed: {exc}", ephemeral=True)
 
@@ -1536,11 +1549,13 @@ async def vendormap_cmd(interaction: discord.Interaction):
 # =========================
 @bot.event
 async def on_ready() -> None:
+    ops.start()
     print(f"Logged in as {bot.user}")
 
     try:
         await publish_command_guide()
     except Exception as e:
+        ops.report("on_ready", e)
         print(f"Unable to publish command guide: {type(e).__name__}: {e}")
 
     if not backup_loop.is_running():
@@ -1565,13 +1580,14 @@ async def on_ready() -> None:
             if guild_id == PRIVATE_GUILD_ID:
                 bot.tree.add_command(evavailable_cmd, guild=guild)
                 bot.tree.add_command(commandguide_cmd, guild=guild)
-                for command in (*meeting_commands, auditlog_cmd, storagecheck_cmd, gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
+                for command in (*meeting_commands, *operations_commands, auditlog_cmd, storagecheck_cmd, gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
                                 vendoradd_cmd, vendorlist_cmd, vendorremove_cmd, vendoredit_cmd,
                                 vendorcalibrate_cmd, vendormap_cmd, vendor_cmd, findvendor_cmd, vendorrefresh_cmd, vendorimage_cmd, vendorimageremove_cmd):
                     bot.tree.add_command(command, guild=guild)
             guild_synced = await bot.tree.sync(guild=guild)
             print(f"Synced {len(guild_synced)} guild commands for {guild_id}: {[c.name for c in guild_synced]}")
     except Exception as e:
+        ops.report("on_ready", e)
         print(f"Sync error: {e}")
 
 @bot.tree.command(name="grace", description="Start a grace timer")
@@ -1665,13 +1681,14 @@ async def grace_cmd(
             GRACE_CHANNEL_ID
         )
     )
-    record(interaction, "Grace", f"{gang}: {start_datetime.isoformat()} for {duration}")
+    record(interaction, "Grace", f"{gang}: {start_datetime.isoformat()} for {duration}", gang)
     conn.commit()
 
     # Refresh immediately when the grace period is already active.
     try:
         await publish_gang_board(guild)
     except Exception as exc:
+        ops.report("grace_cmd", exc)
         print(f"Could not refresh gang board after /grace: {exc}")
 
     embed = discord.Embed(
@@ -1903,10 +1920,11 @@ async def kos_cmd(
     result = "No matching gang on the beef board."
     try:
         with conn:
+            before = conn.execute("SELECT status FROM gang_statuses WHERE name=?", (gang,)).fetchone()
             updated = conn.execute(
                 "UPDATE gang_statuses SET status='NO BEEF' WHERE name=?", (gang,)
             ).rowcount
-            record(interaction, "KOS", f"{gang}: " + ("reset to NO BEEF" if updated else "no matching gang"))
+            record(interaction, "KOS", f"{gang}: " + (f"{before[0]} -> NO BEEF" if updated else "no matching gang"), gang)
     except sqlite3.Error as exc:
         print(f"KOS beef reset failed: {exc}")
         result = "Could not save the beef reset. Use /gangstatus."
@@ -1916,6 +1934,7 @@ async def kos_cmd(
             try:
                 await publish_gang_board(interaction.guild)
             except Exception as exc:
+                ops.report("kos_cmd", exc)
                 print(f"KOS board refresh failed: {exc}")
                 result += " Board refresh failed. Use /gangstatusrefresh."
 
@@ -1942,6 +1961,7 @@ async def warehousereset_cmd(interaction: discord.Interaction) -> None:
         )
 
     except Exception as e:
+        ops.report("warehousereset_cmd", e)
         await interaction.followup.send(
             f"❌ Warehouse reset failed: {e}",
             ephemeral=True
@@ -2075,6 +2095,7 @@ async def warehousecost_cmd(interaction: discord.Interaction, items: str) -> Non
         await interaction.followup.send(embed=embed)
 
     except Exception as e:
+        ops.report("warehousecost_cmd", e)
         await interaction.followup.send(
             f"❌ Failed to calculate warehouse cost: {e}"
         )
@@ -2197,6 +2218,7 @@ async def pricelist_cmd(interaction: discord.Interaction) -> None:
         )
 
     except Exception as e:
+        ops.report("pricelist_cmd", e)
         await interaction.followup.send(
             f"❌ Failed to read the price list: {e}",
             ephemeral=True
@@ -2205,5 +2227,9 @@ async def pricelist_cmd(interaction: discord.Interaction) -> None:
 # =========================
 # RUN
 # =========================
+operations_commands = ops.configure(
+    bot, conn, PRIVATE_GUILD_ID, lambda: get_gspread_client().open_by_key(SPREADSHEET_ID)
+)
+
 if __name__ == "__main__":
     bot.run(TOKEN)
