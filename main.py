@@ -1,4 +1,5 @@
 import os
+import storage
 import json
 import asyncio
 import sqlite3
@@ -81,10 +82,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 # =========================
 # DATABASE
 # =========================
-# Set DATABASE_PATH=/data/timers.db when a Railway volume is mounted at /data.
-# Never place this database inside a directory replaced during deployment.
-DATABASE_PATH = os.getenv("DATABASE_PATH", "timers.db")
-os.makedirs(os.path.dirname(os.path.abspath(DATABASE_PATH)), exist_ok=True)
+DATABASE_PATH = storage.database_path()
 conn = sqlite3.connect(DATABASE_PATH, timeout=30)
 conn.execute("PRAGMA busy_timeout=30000")
 print(f"SQLite database: {os.path.abspath(DATABASE_PATH)}")
@@ -146,6 +144,11 @@ if not seeded:
         ("gang_statuses_initialized", "yes")
     )
 conn.commit()
+
+storage.initialize(conn)
+db_info = dict(conn.execute("SELECT * FROM bot_settings WHERE setting_key IN ('database_id','starts')"))
+print(f"SQLite ID {db_info['database_id']} start {db_info['starts']}")
+
 
 def is_ev_available() -> bool:
     row = conn.execute(
@@ -528,10 +531,127 @@ async def require_gang_leadership(interaction: discord.Interaction) -> bool:
         return False
     return True
 
+def roster():
+    return [row[0] for row in conn.execute(
+        "SELECT name FROM gang_statuses ORDER BY category DESC, sort_order, name")]
+
+
+def resolve_gang(value):
+    names = roster()
+    matches = [n for n in names if normalized_gang_name(n) == normalized_gang_name(value)]
+    return next((n for n in matches if n.casefold() == value.strip().casefold()),
+                matches[0] if len(matches) == 1 else None)
+
+
 async def gang_name_autocomplete(interaction: discord.Interaction, current: str):
-    rows = conn.execute("SELECT name FROM gang_statuses ORDER BY category DESC, sort_order").fetchall()
-    return [app_commands.Choice(name=name, value=name) for (name,) in rows
-            if current.casefold() in name.casefold()][:25]
+    if interaction.guild_id != PRIVATE_GUILD_ID:
+        return []
+    return [app_commands.Choice(name=n, value=n) for n in roster()
+            if normalized_gang_name(current) in normalized_gang_name(n)][:25]
+
+
+def record(interaction, action, detail):
+    conn.execute("INSERT INTO leadership_audit(created,actor,action,detail) VALUES(?,?,?,?)",
+                 (int(datetime.now(timezone.utc).timestamp()), interaction.user.id, action, detail))
+
+
+def log_action(interaction, action, detail):
+    with conn:
+        record(interaction, action, detail)
+
+
+backup_status = "Pending"
+
+
+@tasks.loop(hours=1)
+async def backup_loop():
+    global backup_status
+    try:
+        backup_status = await asyncio.to_thread(storage.backup, DATABASE_PATH) or "In memory"
+    except Exception as exc:
+        backup_status = f"Failed: {type(exc).__name__}. Retrying in one hour."
+        print(f"SQLite backup failed: {exc}")
+
+
+@app_commands.command(name="storagecheck", description="Leadership: check database identity and backups")
+async def storagecheck_cmd(interaction: discord.Interaction):
+    if not await require_gang_leadership(interaction):
+        return
+    info = db_info
+    mount = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
+    on_volume = mount and storage.Path(DATABASE_PATH).is_relative_to(storage.Path(mount).resolve())
+    await interaction.response.send_message(
+        f"Database: {DATABASE_PATH}\nID: {info['database_id']} ? Starts: {info['starts']}\n"
+        f"Railway volume: {'path matches' if on_volume else 'unverified'}\n"
+        f"Daily backup: {backup_status}\nCompare the ID before and after a redeploy.",
+        ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
+@app_commands.command(name="auditlog", description="Leadership: recent changes, newest first")
+async def auditlog_cmd(interaction: discord.Interaction, page: app_commands.Range[int, 1, 100000] = 1):
+    if not await require_gang_leadership(interaction):
+        return
+    rows = conn.execute("SELECT created,actor,action,detail FROM leadership_audit "
+                        "ORDER BY id DESC LIMIT 8 OFFSET ?", ((page-1)*8,))
+    lines = [f"<t:{ts}:f> <@{uid}> **{action}** {discord.utils.escape_markdown(' '.join(detail.split()))[:130]}"
+             for ts, uid, action, detail in rows]
+    await interaction.response.send_message(
+        f"Leadership log ? Page {page}\n" + ("\n".join(lines) or "No changes on this page."),
+        ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
+class GangPicker(discord.ui.View):
+    def __init__(self, names, page=0):
+        super().__init__(timeout=120)
+        self.names, self.page = names, page
+        self.previous.disabled = page == 0
+        self.more.disabled = (page+1)*25 >= len(names)
+        self.choose.options = [discord.SelectOption(label=n) for n in names[page*25:(page+1)*25]]
+
+    @discord.ui.select(placeholder="Choose a gang", row=0)
+    async def choose(self, interaction, select):
+        if await require_gang_leadership(interaction):
+            gang = select.values[0]
+            await interaction.response.edit_message(content=f"Set the saved status for {gang}. Active grace stays visible.",
+                                                    view=StatusPicker(gang))
+
+    @discord.ui.button(label="Previous", row=1)
+    async def previous(self, interaction, button):
+        await interaction.response.edit_message(view=GangPicker(self.names, self.page-1))
+
+    @discord.ui.button(label="Next", row=1)
+    async def more(self, interaction, button):
+        await interaction.response.edit_message(view=GangPicker(self.names, self.page+1))
+
+
+class StatusPicker(discord.ui.View):
+    def __init__(self, gang):
+        super().__init__(timeout=120)
+        self.gang = gang
+
+    @discord.ui.select(placeholder="Choose a status",
+                       options=[discord.SelectOption(label=s) for s in GANG_STATUSES])
+    async def choose(self, interaction, select):
+        if not await change_status(interaction, self.gang, select.values[0]):
+            return
+        self.stop()
+        await interaction.edit_original_response(content="Selection closed.", view=None)
+
+
+class GangBoard(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Change status", custom_id="virello:gang:status", style=discord.ButtonStyle.primary)
+    async def change(self, interaction, button):
+        if not await require_gang_leadership(interaction):
+            return
+        names = roster()
+        if not names:
+            await interaction.response.send_message("Use /gangadd first.", ephemeral=True)
+            return
+        await interaction.response.send_message("Select a gang.", view=GangPicker(names), ephemeral=True)
+
 
 async def publish_gang_board(guild: discord.Guild) -> discord.Message:
     channel = guild.get_channel(GANG_STATUS_CHANNEL_ID)
@@ -548,7 +668,7 @@ async def publish_gang_board(guild: discord.Guild) -> discord.Message:
             f"Gang board message {GANG_STATUS_MESSAGE_ID} was not found in this channel. "
             "The bot will not create a replacement."
         ) from exc
-    await message.edit(content=content)
+    await message.edit(content=content, view=GangBoard())
     return message
 
 @app_commands.guilds(discord.Object(id=PRIVATE_GUILD_ID))
@@ -562,14 +682,20 @@ async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str
     if not name or len(name) > 16 or any(c in name for c in "\n\r\x1b`"):
         await interaction.response.send_message("❌ Gang name must be 1–16 characters with no newlines or formatting codes.", ephemeral=True)
         return
-    if conn.execute("SELECT 1 FROM gang_statuses WHERE name=?", (name,)).fetchone():
+    if not normalized_gang_name(name) or any(normalized_gang_name(name) == normalized_gang_name(n) for n in roster()):
         await interaction.response.send_message("❌ That gang already exists.", ephemeral=True)
         return
     await interaction.response.defer(ephemeral=True)
     try:
-        conn.execute("INSERT INTO gang_statuses VALUES (?, ?, ?, ?)", (name, category, status,
-            conn.execute("SELECT COALESCE(MAX(sort_order), -1)+1 FROM gang_statuses").fetchone()[0]))
-        conn.commit()
+        with conn:
+            conn.execute("INSERT INTO gang_statuses VALUES (?, ?, ?, ?)", (name, category, status,
+                conn.execute("SELECT COALESCE(MAX(sort_order), -1)+1 FROM gang_statuses").fetchone()[0]))
+            record(interaction, "Gang added", f"{name} ({category}): {status}")
+            build_gang_board()
+    except (ValueError, sqlite3.Error) as exc:
+        await interaction.followup.send(f"Could not add gang: {exc}", ephemeral=True)
+        return
+    try:
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ Added **{name}** ({category}, {status}). Updated {msg.jump_url}", ephemeral=True)
     except Exception as e:
@@ -581,18 +707,31 @@ async def gangadd_cmd(interaction: discord.Interaction, name: str, category: str
 @app_commands.autocomplete(gang=gang_name_autocomplete)
 @app_commands.choices(status=[app_commands.Choice(name=value.title(), value=value) for value in GANG_STATUSES])
 async def gangstatus_cmd(interaction: discord.Interaction, gang: str, status: str):
+    await change_status(interaction, gang, status)
+
+
+async def change_status(interaction, gang, status):
     if not await require_gang_leadership(interaction): return
-    if not conn.execute("SELECT 1 FROM gang_statuses WHERE name=?", (gang,)).fetchone():
+    gang = resolve_gang(gang)
+    if not gang:
         await interaction.response.send_message("❌ Gang not found.", ephemeral=True)
         return
     await interaction.response.defer(ephemeral=True)
-    conn.execute("UPDATE gang_statuses SET status=? WHERE name=?", (status, gang))
-    conn.commit()
+    with conn:
+        row = conn.execute("SELECT status FROM gang_statuses WHERE name=?", (gang,)).fetchone()
+        if row and status in GANG_STATUSES:
+            conn.execute("UPDATE gang_statuses SET status=? WHERE name=?", (status, gang))
+            record(interaction, "Status", f"{gang}: {row[0]} -> {status}")
+    if not row or status not in GANG_STATUSES:
+        await interaction.followup.send("Selection expired. Try again.", ephemeral=True)
+        return
     try:
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ **{gang}** is now **{status}**. Updated {msg.jump_url}", ephemeral=True)
     except Exception as e:
         await interaction.followup.send(f"❌ Status saved, but board update failed: {e}", ephemeral=True)
+    return True
+
 
 @app_commands.guilds(discord.Object(id=PRIVATE_GUILD_ID))
 @app_commands.default_permissions(manage_guild=True)
@@ -600,12 +739,14 @@ async def gangstatus_cmd(interaction: discord.Interaction, gang: str, status: st
 @app_commands.autocomplete(gang=gang_name_autocomplete)
 async def gangremove_cmd(interaction: discord.Interaction, gang: str):
     if not await require_gang_leadership(interaction): return
-    if not conn.execute("SELECT 1 FROM gang_statuses WHERE name=?", (gang,)).fetchone():
+    gang = resolve_gang(gang)
+    if not gang:
         await interaction.response.send_message("❌ Gang not found.", ephemeral=True)
         return
     await interaction.response.defer(ephemeral=True)
-    conn.execute("DELETE FROM gang_statuses WHERE name=?", (gang,))
-    conn.commit()
+    with conn:
+        if conn.execute("DELETE FROM gang_statuses WHERE name=?", (gang,)).rowcount:
+            record(interaction, "Gang removed", gang)
     try:
         msg = await publish_gang_board(interaction.guild)
         await interaction.followup.send(f"✅ Removed **{gang}**. Updated {msg.jump_url}", ephemeral=True)
@@ -635,7 +776,7 @@ def build_command_guide() -> discord.Embed:
     )
     embed.add_field(name="🔵 Grace", value=(
         "`/grace` — Schedule a gang's grace period; the status board shows GRACE while active and restores its prior status afterward.\n"
-        "`/timelist` ? List grace periods.\n"
+        "`/timelist` — List grace periods.\n"
         f"Grace announcements: <#{GRACE_CHANNEL_ID}>"
     ), inline=False)
     embed.add_field(name="🚨 Gang Operations", value=(
@@ -648,6 +789,7 @@ def build_command_guide() -> discord.Embed:
         "`/gangstatus` — Change a gang to SHOOTING, NO BEEF, WAR, or BREACHING.\n"
         "`/gangremove` — Remove a gang from the board.\n"
         "`/gangstatusrefresh` — Refresh the existing status message.\n"
+        "Use Change status on the board. /auditlog shows changes and /storagecheck shows backup health.\n"
         f"Board: <#{GANG_STATUS_CHANNEL_ID}>"
     ), inline=False)
     embed.add_field(name="📦 Warehouse & EV", value=(
@@ -946,6 +1088,7 @@ async def publish_vendor_map() -> str:
 
 
 async def notify_vendor_map_update(interaction: discord.Interaction, result: str):
+    log_action(interaction, interaction.command.name, getattr(interaction.namespace, "name", None) or "Map calibration")
     try:
         result += "\n" + await publish_vendor_map()
     except Exception as exc:
@@ -1304,6 +1447,7 @@ async def vendorimage_cmd(interaction: discord.Interaction, name: str, image: di
         except Exception:
             await new_message.delete()
             raise
+        log_action(interaction, "Vendor image", name)
         # Clean up the old image only after the new reference has been saved.
         if vendor['image_message_id'] and vendor['image_channel_id']:
             try:
@@ -1341,6 +1485,7 @@ async def vendorimageremove_cmd(interaction: discord.Interaction, name: str):
                 raise ValueError("Vendor no longer exists.")
             vendor_sheet().update(range_name=f"F{current['row']}:G{current['row']}", values=[["", ""]], value_input_option="RAW")
         await asyncio.to_thread(clear_ref)
+        log_action(interaction, "Vendor image removed", name)
         try:
             channel = bot.get_channel(int(vendor['image_channel_id'])) or await bot.fetch_channel(int(vendor['image_channel_id']))
             if isinstance(channel, discord.TextChannel) and channel.guild.id == PRIVATE_GUILD_ID:
@@ -1391,7 +1536,10 @@ async def on_ready() -> None:
     except Exception as e:
         print(f"Unable to publish command guide: {type(e).__name__}: {e}")
 
+    if not backup_loop.is_running():
+        backup_loop.start()
     if not gang_grace_board_loop.is_running():
+        bot.add_view(GangBoard(), message_id=GANG_STATUS_MESSAGE_ID)
         gang_grace_board_loop.start()
 
     if not warehouse_daily_reset_loop.is_running():
@@ -1410,7 +1558,7 @@ async def on_ready() -> None:
             if guild_id == PRIVATE_GUILD_ID:
                 bot.tree.add_command(evavailable_cmd, guild=guild)
                 bot.tree.add_command(commandguide_cmd, guild=guild)
-                for command in (gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
+                for command in (auditlog_cmd, storagecheck_cmd, gangadd_cmd, gangstatus_cmd, gangremove_cmd, gangstatusrefresh_cmd,
                                 vendoradd_cmd, vendorlist_cmd, vendorremove_cmd, vendoredit_cmd,
                                 vendorcalibrate_cmd, vendormap_cmd, vendor_cmd, findvendor_cmd, vendorrefresh_cmd, vendorimage_cmd, vendorimageremove_cmd):
                     bot.tree.add_command(command, guild=guild)
@@ -1420,18 +1568,7 @@ async def on_ready() -> None:
         print(f"Sync error: {e}")
 
 @bot.tree.command(name="grace", description="Start a grace timer")
-@app_commands.choices(gang=[
-    app_commands.Choice(name="GenCorp", value="GenCorp"),
-    app_commands.Choice(name="Sinners MC", value="Sinners MC"),
-    app_commands.Choice(name="Wraith MC", value="Wraith MC"),
-    app_commands.Choice(name="Santos Cartel", value="Santos Cartel"),
-    app_commands.Choice(name="Outcasts", value="Outcasts"),
-    app_commands.Choice(name="Triads", value="Triads"),
-    app_commands.Choice(name="La Familia", value="La Familia"),
-    app_commands.Choice(name="Error", value="Error"),
-    app_commands.Choice(name="Vandals", value="Vandals"),
-    app_commands.Choice(name="Kimura", value="Kimura"),
-])
+@app_commands.autocomplete(gang=gang_name_autocomplete)
 @app_commands.describe(
     gang="Gang name",
     start_time="Example: 7:00PM",
@@ -1455,7 +1592,10 @@ async def grace_cmd(
         )
         return
 
-    gang = gang.strip()
+    gang = resolve_gang(gang)
+    if gang is None:
+        await interaction.response.send_message("Choose a current gang from the beef board.", ephemeral=True)
+        return
 
     try:
         delta = parse_duration(duration)
@@ -1518,6 +1658,7 @@ async def grace_cmd(
             GRACE_CHANNEL_ID
         )
     )
+    record(interaction, "Grace", f"{gang}: {start_datetime.isoformat()} for {duration}")
     conn.commit()
 
     # Refresh immediately when the grace period is already active.
@@ -1578,7 +1719,7 @@ async def timelist_cmd(interaction: discord.Interaction) -> None:
         if remaining.total_seconds() > 0:
             active_found = True
             embed.add_field(
-                name=f"Grace — {gang_name.capitalize()}",
+                name=f"Grace — {resolve_gang(gang_name) or gang_name}",
                 value=(
                     f"Starts: {format_discord_time(start_time_dt)}\n"
                     f"Remaining: **{format_remaining(remaining)}**\n"
@@ -1635,6 +1776,7 @@ async def unsafe_cmd(interaction: discord.Interaction) -> None:
     embed.set_footer(text=f"Marked unsafe by {interaction.user.display_name}")
 
     await status_channel.send(embed=embed)
+    log_action(interaction, interaction.command.name, "Compound status")
     await interaction.response.send_message(
         f"✅ Posted unsafe alert in <#{COMPOUND_STATUS_CHANNEL_ID}>.",
         ephemeral=True
@@ -1672,6 +1814,7 @@ async def safe_cmd(interaction: discord.Interaction) -> None:
     embed.set_footer(text=f"Marked safe by {interaction.user.display_name}")
 
     await status_channel.send(embed=embed)
+    log_action(interaction, interaction.command.name, "Compound status")
     await interaction.response.send_message(
         f"✅ Posted safe alert in <#{COMPOUND_STATUS_CHANNEL_ID}>.",
         ephemeral=True
@@ -1704,7 +1847,10 @@ async def kos_cmd(
         )
         return
 
-    gang = gang.strip()
+    gang = resolve_gang(gang)
+    if gang is None:
+        await interaction.response.send_message("Choose a current gang from the beef board.", ephemeral=True)
+        return
 
     try:
         grace_delta = (
@@ -1753,6 +1899,7 @@ async def kos_cmd(
             updated = conn.execute(
                 "UPDATE gang_statuses SET status='NO BEEF' WHERE name=?", (gang,)
             ).rowcount
+            record(interaction, "KOS", f"{gang}: " + ("reset to NO BEEF" if updated else "no matching gang"))
     except sqlite3.Error as exc:
         print(f"KOS beef reset failed: {exc}")
         result = "Could not save the beef reset. Use /gangstatus."
@@ -1766,7 +1913,7 @@ async def kos_cmd(
                 result += " Board refresh failed. Use /gangstatusrefresh."
 
     await interaction.followup.send(
-        f"? Posted KOS for **{gang}** in <#{KOS_CHANNEL_ID}>. {result}",
+        f"✅ Posted KOS for **{gang}** in <#{KOS_CHANNEL_ID}>. {result}",
         ephemeral=True
     )
 
@@ -1780,6 +1927,7 @@ async def warehousereset_cmd(interaction: discord.Interaction) -> None:
 
     try:
         updated_count = await run_warehouse_daily_reset()
+        log_action(interaction, "Warehouse reset", f"{updated_count} items")
 
         await interaction.followup.send(
             f"✅ Warehouse reset complete. Updated **{updated_count}** item counts from Daily Reset Count.",
@@ -1957,6 +2105,7 @@ async def evavailable_cmd(
         "ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value",
         ("ev_available", available.value)
     )
+    record(interaction, "EV availability", available.value)
     conn.commit()
 
     enabled = available.value == "yes"
@@ -2049,4 +2198,5 @@ async def pricelist_cmd(interaction: discord.Interaction) -> None:
 # =========================
 # RUN
 # =========================
-bot.run(TOKEN)
+if __name__ == "__main__":
+    bot.run(TOKEN)

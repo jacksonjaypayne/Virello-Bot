@@ -1,1 +1,8 @@
 personal-assistant-422105-0b8ca13b3247.json
+
+*.db
+*.db-*
+*.sqlite3
+backups/
+.env
+__pycache__/
