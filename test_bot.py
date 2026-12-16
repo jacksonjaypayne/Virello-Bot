@@ -97,7 +97,8 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
             for _ in range(2):
                 await b.releases.announce(bot, b.conn, b.PRIVATE_GUILD_ID)
         channel.send.assert_awaited_once()
-        self.assertIn("/aiusage", channel.send.await_args.args[0])
+        self.assertIn(b.releases.entry()[1], channel.send.await_args.args[0])
+        self.assertNotEqual(b.releases.entry()[1], "Maintenance update.")
         bot.get_channel.assert_called_once_with(b.cfg.channels["admin_commands"])
 
     async def test_cost_accounting(self):
@@ -116,6 +117,43 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("80%", b.ops.errors[-1])
             u.record("gpt-transcribe", 60, {})
             self.assertIn("100%", b.ops.errors[-1])
+
+    async def test_muzzle(self):
+        b, i = self.bot, self.i
+        target = MagicMock(id=987654321)
+        i.guild.voice_channels = [MagicMock(members=[MagicMock(id=111), target])]
+        digest = b.admin.hashlib.sha256(str(target.id).encode()).hexdigest()
+        self.enterContext(patch.object(b.admin, "MUZZLE_DIGEST", digest))
+        target.voice.mute = False
+        target.edit = AsyncMock()
+        i.channel.send = AsyncMock()
+        self.assertIn(b.admin.muzzle, b.private_commands)
+        await b.admin.muzzle.callback(i)
+        target.edit.assert_awaited_once_with(mute=True, reason="/muzzle by 123")
+        self.assertEqual(i.channel.send.await_args.args[0],
+                         "<@987654321> enough talking from you little cub")
+        self.assertEqual(b.conn.execute("SELECT actor FROM leadership_audit WHERE action='Server mute'").fetchone()[0], 123)
+
+    async def test_muzzle_denials(self):
+        b, i = self.bot, self.i
+        target = MagicMock(id=987654321)
+        i.guild.voice_channels = [MagicMock(members=[MagicMock(id=111), target])]
+        digest = b.admin.hashlib.sha256(str(target.id).encode()).hexdigest()
+        self.enterContext(patch.object(b.admin, "MUZZLE_DIGEST", digest))
+        target.edit = AsyncMock()
+        i.channel.send = AsyncMock()
+        target.voice.mute = True
+        await b.admin.muzzle.callback(i)
+        target.voice.mute = False
+        target.voice.channel.permissions_for.return_value.mute_members = False
+        await b.admin.muzzle.callback(i)
+        target.voice = None
+        await b.admin.muzzle.callback(i)
+        i.user.roles = []
+        await b.admin.muzzle.callback(i)
+        self.assertEqual(i.response.send_message.await_count, 4)
+        target.edit.assert_not_awaited()
+        i.channel.send.assert_not_awaited()
 
     async def test_picker_and_roster(self):
         b, i = self.bot, self.i

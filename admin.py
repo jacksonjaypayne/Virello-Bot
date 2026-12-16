@@ -1,3 +1,5 @@
+import configuration as cfg
+import hashlib
 import os
 import storage
 import operations as ops
@@ -5,7 +7,7 @@ import asyncio
 import discord
 from discord.ext import tasks
 from discord import app_commands
-from runtime import DATABASE_PATH, conn, db_info, require_gang_leadership
+from runtime import log_action, PRIVATE_GUILD_ID, DATABASE_PATH, conn, db_info, require_gang_leadership
 
 
 backup_status = "Pending"
@@ -50,3 +52,40 @@ async def auditlog_cmd(interaction: discord.Interaction, page: app_commands.Rang
     await interaction.response.send_message(
         f"Leadership log ? Page {page}\n" + ("\n".join(lines) or "No changes on this page."),
         ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
+# Keep the member ID out of the public repository.
+MUZZLE_DIGEST = "95b119702b0ab684c794ebe5a3a24bcf443614c9393a258b005f75b7628b1c96"
+
+
+@app_commands.command(name="muzzle", description="Leadership: server mute the designated member in voice")
+@app_commands.default_permissions(mute_members=True)
+async def muzzle(i: discord.Interaction):
+    if i.guild_id != PRIVATE_GUILD_ID or not cfg.leader(i.user):
+        return await i.response.send_message("Leadership only.", ephemeral=True)
+    target = next((m for channel in (*i.guild.voice_channels, *i.guild.stage_channels)
+                   for m in channel.members
+                   if hashlib.sha256(str(m.id).encode()).hexdigest() == MUZZLE_DIGEST), None)
+    voice = target.voice if target else None
+    if not voice or not voice.channel:
+        return await i.response.send_message("They aren't in voice.", ephemeral=True)
+    if not voice.channel.permissions_for(i.user).mute_members:
+        return await i.response.send_message("You need Mute Members in their voice channel.", ephemeral=True)
+    if voice.mute:
+        return await i.response.send_message("Already server muted.", ephemeral=True)
+    if not voice.channel.permissions_for(i.guild.me).mute_members:
+        return await i.response.send_message("I need Mute Members in their voice channel.", ephemeral=True)
+    await i.response.defer(ephemeral=True, thinking=True)
+    try:
+        await target.edit(mute=True, reason=f"/muzzle by {i.user.id}")
+    except discord.HTTPException:
+        return await i.followup.send("Mute failed. Check voice connection and bot permissions.", ephemeral=True)
+    log_action(i, "Server mute", str(target.id))
+    try:
+        await i.channel.send(
+            f"<@{target.id}> enough talking from you little cub",
+            allowed_mentions=discord.AllowedMentions(users=[target], roles=False, everyone=False),
+        )
+    except discord.HTTPException:
+        return await i.followup.send("Server muted, but I couldn't post the mention.", ephemeral=True)
+    await i.followup.send("Server muted. Use Discord to unmute.", ephemeral=True)

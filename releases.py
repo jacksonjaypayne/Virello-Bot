@@ -7,7 +7,7 @@ import discord
 from discord import app_commands
 import configuration as cfg
 
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 lock = asyncio.Lock()
 
 
