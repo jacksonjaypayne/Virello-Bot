@@ -1,5 +1,8 @@
 # Virello releases
 
+## 2.3.1
+- /rulesearch and /rules show full source rules. Use Next and Previous for longer results.
+
 ## 2.3.0
 - Ask /rules for private AI guidance on FDG rules. Leave out identifying details.
 - Use /rulesearch to read the supplied rules and guidelines directly. Staff have the final say.

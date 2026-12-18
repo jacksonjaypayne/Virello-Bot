@@ -123,11 +123,11 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(r.BOOK), len(r.ROWS))
         self.assertGreaterEqual(len(r.BOOK), 180)
         for row in r.ROWS:
-            self.assertLessEqual(len(r.lookup(row["id"])), 2000, row["id"])
+            self.assertLessEqual(len(r.lookup(row["id"])[0]), 2000, row["id"])
             self.assertTrue(set(row.get("related", [])) <= r.BOOK.keys())
-        self.assertIn("vendor buyout", r.lookup("gg-01"))
-        self.assertIn("NoNight", r.lookup("F17"))
-        self.assertIn("GG-06", r.lookup("insider disclosure"))
+        self.assertIn("vendor buyout", r.lookup("gg-01")[0])
+        self.assertIn("NoNight", r.lookup("F17")[0])
+        self.assertIn("GG-06", r.lookup("insider disclosure")[0])
         self.assertIn("VW-17", r.INSTRUCTIONS)
         self.assertIn(r.rules, self.bot.private_commands)
         self.assertIn(r.rulesearch, self.bot.private_commands)
@@ -135,7 +135,7 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
     async def test_rules_verified_answer(self):
         import json
         r, i = self.bot.rules, self.i
-        item = {"id": "VW-07", "quote": "Maximum 1 helicopter per side."}
+        item = "VW-07"
         answer = {"verdict": "Rule breach", "explanation": "Two helicopters on one side exceed the limit.",
                   "evidence": [item]}
         output = {"status": "completed", "output": [{"content": [{"type": "output_text",
@@ -147,14 +147,40 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(i.response.defer.await_args.kwargs["ephemeral"])
         self.assertTrue(i.followup.send.await_args.kwargs["ephemeral"])
         self.assertIn("VW-07", i.followup.send.await_args.args[0])
-        item["quote"] = "An invented exception"
-        with self.assertRaises(ValueError):
+        self.assertIn(r.BOOK[item]["text"], i.followup.send.await_args.args[0])
+        answer["evidence"] = ["invented"]
+        with self.assertRaises(KeyError):
             r.render(answer)
-        item.update(id="VW-08", quote=r.BOOK["VW-08"]["text"])
-        self.assertIn("Grey area", r.render(answer))
+        answer["evidence"] = ["VW-08"]
+        self.assertIn("Grey area", r.render(answer)[0])
         answer["evidence"] = []
         with self.assertRaises(ValueError):
             r.render(answer)
+
+    async def test_complete_rules_and_navigation(self):
+        r, i = self.bot.rules, self.i
+        blocks = r.lookup("robbing")
+        self.assertIn(r.full_rule(r.BOOK["F9"]), blocks)
+        self.assertIn(r.full_rule(r.BOOK["GG-01"]), blocks)
+        pages = r.paginate(r.lookup("gang"))
+        self.assertGreater(len(pages), 1)
+        self.assertTrue(all(len(page) <= 1940 for page in pages))
+        for row in r.search("gang"):
+            self.assertIn(r.original(row), "\\n".join(pages))
+        view = r.RulePages(pages)
+        self.assertIn(pages[0], view.content())
+        self.assertTrue(view.previous.disabled)
+        await view.next_page.callback(i)
+        self.assertIn(pages[1], i.response.edit_message.await_args.kwargs["content"])
+        await view.previous.callback(i)
+        self.assertEqual(view.index, 0)
+        with patch.dict(os.environ, OPENAI_API_KEY="dummy"), patch.object(
+                r.meetings, "api", AsyncMock(side_effect=r.meetings.ServiceError(429))):
+            await r.rules.callback(i, "robbing")
+        reply = i.followup.send.await_args
+        self.assertTrue(reply.kwargs["ephemeral"])
+        self.assertIn("No AI verdict", reply.args[0])
+        self.assertIn(r.original(r.BOOK["F9"]), reply.args[0])
 
     async def test_rules_private_and_offline(self):
         r, i = self.bot.rules, self.i
