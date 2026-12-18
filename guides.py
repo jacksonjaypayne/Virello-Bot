@@ -16,6 +16,7 @@ def build_command_guide(admin=False):
         embed = discord.Embed(title="📖 Virello Bot — Command Guide", color=0x32865F,
                               description="Member commands • Some commands require a specific channel.")
         sections = {
+            "FDG rules": "/rules checks a scenario privately via OpenAI. Leave out names. /rulesearch finds the original wording by keyword or ID.",
             "Meetings": f"RSVP with **Going**, **Maybe** or **Decline** in <#{cfg.channels['announcements']}>. Meeting reminders appear there too.",
             "Gang operations": "`/grace` schedules a grace period. `/timelist` lists active and upcoming periods.\n"
                                "`/kos` announces KOS and resets the gang to NO BEEF.\n"

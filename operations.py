@@ -115,6 +115,8 @@ def report(source, exc):
 
 
 async def command_error(i, error):
+    if i.command and i.command.name == "rules" and isinstance(error, discord.app_commands.CommandOnCooldown):
+        return  # Already handled by the private command response.
     report("/" + (i.command.name if i.command else "command"), getattr(error, "original", error))
     try:
         await meetings.reply(i, "Command failed. The bot logged the error for review.")

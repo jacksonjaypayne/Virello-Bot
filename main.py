@@ -5,6 +5,7 @@ import usage
 import releases
 from runtime import ALLOWED_GUILD_IDS, PRIVATE_GUILD_ID, SPREADSHEET_ID, TOKEN, bot, conn, meeting_commands, mode
 import runtime
+import rules
 import admin
 import beef
 import guides
@@ -68,7 +69,7 @@ operations_commands = ops.configure(
 
 private_commands = (
     warehouse.evavailable_cmd, guides.commandguide_cmd, cfg.settings, usage.aiusage,
-    releases.changelog, *meeting_commands, *operations_commands,
+    rules.rules, rules.rulesearch, releases.changelog, *meeting_commands, *operations_commands,
     admin.muzzle, admin.auditlog_cmd, admin.storagecheck_cmd,
     beef.gangadd_cmd, beef.gangstatus_cmd, beef.gangremove_cmd, beef.gangstatusrefresh_cmd,
     vendors.vendoradd_cmd, vendors.vendorlist_cmd, vendors.vendorremove_cmd,

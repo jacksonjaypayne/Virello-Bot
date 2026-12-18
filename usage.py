@@ -1,4 +1,4 @@
-"""Monthly meeting API metrics. Never store voice, prompts or responses."""
+"""Monthly meeting and rules API metrics. Never store voice, prompts or responses."""
 import os
 from datetime import datetime, timezone
 import discord
@@ -54,7 +54,7 @@ def record(model, seconds, result):
     for threshold in (1, 0.8):
         if previous < threshold * budget() <= total(period):
             import operations
-            operations.errors.append(f"Meeting AI estimate reached {threshold:.0%} of the monthly alert budget. Check /aiusage.")
+            operations.errors.append(f"Bot AI estimate reached {threshold:.0%} of the monthly alert budget. Check /aiusage.")
             break
 
 
@@ -62,7 +62,7 @@ def summary(period):
     return f"{period} UTC • estimated USD {total(period):.4f} / {budget():.2f} alert budget"
 
 
-@app_commands.command(name="aiusage", description="Leadership: estimated meeting AI costs and request counts")
+@app_commands.command(name="aiusage", description="Leadership: estimated bot AI costs and request counts")
 async def aiusage(i: discord.Interaction, period: str = ""):
     if i.guild_id != cfg.guild or not cfg.leader(i.user):
         return await i.response.send_message("Leadership only.", ephemeral=True)

@@ -1,0 +1,1962 @@
+{
+  "source": "User-supplied FDG rules and guidelines, sets 1 to 11",
+  "rules": [
+    {
+      "id": "C1",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Be respectful of other players and do not initiate inappropriate roleplay onto, or around players you aren't familiar with. Keep in mind this community is twitch streamer friendly."
+    },
+    {
+      "id": "C2",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Players must not use hacks or any external software to gain an advantage, including but not limited to aim/wall hacks."
+    },
+    {
+      "id": "C3",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Staff decisions are non negotiable, however if you believe a decision was made incorrectly you may appeal it on the support panel. Ignoring or failing to adhere to staff instructions, staff disrespect and/or lying to staff during a situation is treated as a serious offence."
+    },
+    {
+      "id": "C4",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Advertising on official FDG platforms is not permitted, however exceptions can be made for official content creators (by talking with a community leader)."
+    },
+    {
+      "id": "C5",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Community Leaders may make exemptions to the rules on a case by case basis, at their discretion for a specific roleplay scenario only, on the grounds to promote a better roleplay experience or fair play."
+    },
+    {
+      "id": "C6",
+      "section": "Community-Wide Rules (C-Rules)",
+      "scope": "Applicable across the entire FDG Community",
+      "text": "Players must not evade a ban. Administrative actions can be appealed through our support portal."
+    },
+    {
+      "id": "F1",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Using out of character (OOC) information in character (IC) is strictly prohibited. If your character wouldn't realistically know something it cannot be used in game, including from other characters."
+    },
+    {
+      "id": "F2",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Players are not to kill or initiate hostile against other players without sufficient RP reasoning."
+    },
+    {
+      "id": "F3",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "You must remain in character at all times, both verbally, and through making sensible decisions. You must fear for your life when at a severe disadvantage in hostile RP."
+    },
+    {
+      "id": "F4",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Actively trying to ruin other peoples experience with bugs or simply trolling / baiting / griefing them is not permitted. Repeatedly killing the same person for the same reason is considered griefing."
+    },
+    {
+      "id": "F5",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Any means to disrupt or avoid the logical flow of roleplay is not permitted. (e.g Committing suicide, logging out, or respawning to avoid RP interactions/consequences)"
+    },
+    {
+      "id": "F6",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Job Equipment is not to be given out under any circumstances. Criminals may remove all non-weaponry from workers when partaking in criminal activity."
+    },
+    {
+      "id": "F7",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Robbery of any organisations, stored vehicles, owned properties, job vehicles (with job plates) or player bank accounts is prohibited, even while at gunpoint. Usage of lockpicks for the purpose of robberies is also prohibited.",
+      "related": [
+        "ASSET-01"
+      ]
+    },
+    {
+      "id": "F8",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Scamming is not permitted unless the trade involves prohibited weapons and/or drugs. Money scammed during these trades are not protected.",
+      "related": [
+        "SALE-01",
+        "O7"
+      ]
+    },
+    {
+      "id": "F9",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Players may only rob another player who is dealing drugs, robbing houses or in retaliation to being robbed or scammed by the player. Robbing vehicle inventory is no longer permitted for drugs/house robberies.",
+      "related": [
+        "GG-01",
+        "O9"
+      ]
+    },
+    {
+      "id": "F10",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "During bank and store robberies, the maximum crew who can be involved is 6 criminals and 12 police. Arsenal robberies can have a maximum of 8 criminals and 16 police involved."
+    },
+    {
+      "id": "F11",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Hostages must not be affiliated with the hostage taker and may not be used for monetary gain."
+    },
+    {
+      "id": "F12",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "After respawning, you lose in character memory of that roleplay situation and cannot rediscover or return to it. If revived by EMS you retain memory of the situation but cannot return to it.",
+      "related": [
+        "GG-02",
+        "KOS-03"
+      ]
+    },
+    {
+      "id": "F13",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "All IC voice communications must only take form of in-game local voice, radio or phone. When you're not on the server, IC meetings may still be held on FDG IC Discord"
+    },
+    {
+      "id": "F14",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Initiating any forms of hostile RP against people using blips such as stores, houses and teleports is not permitted"
+    },
+    {
+      "id": "F15",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "The discretion to allow the use of Voice changing software on other characters ultimately rests with staff. If you are advised to turn off voice Changing software, it must be turned off irrespective of your characters back story."
+    },
+    {
+      "id": "F16",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Players must not buy/sell/trade in-game assets for any goods/services outside of the game."
+    },
+    {
+      "id": "F17",
+      "section": "FiveM Rules (F-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers",
+      "text": "Players must not exploit game mechanics, graphical modifications, or altered graphic settings to gain an advantage.",
+      "clarification": "Graphics Modifications: (Rule F17)\n\nWhilst we understand some players have computer issues, we will no longer tolerate the use of graphics mods (or even intentionally low settings) which give a significant advantage over others. This includes daylight mod, playing with no shadows, external crosshairs, stretched resolution or intentionally distorted color profiles. \n\nWe will take a Zero Tolerance approach to this, if you would like to clarify if your settings are valid, open a ticket on the support portal\n \nTo clarify some of the acceptable graphics enhancements\n\nCurrently Banned ❌ \nNVE Vegetation (or anything which makes bushes less visible / smaller)\nUsing Reshade / Redux, or any program which intentionally colours your game drastically\nUsing Reshade or specific settings to see through Smoke Clouds\nTurning off shadows (normal minimum)\nStretched aspect ratios, 4:3 stretched for example.\nNoNight\nConfetti Headshot Mod\n\nAnything that gives you an unfair advantage in combat, just because its not listed here doesn't mean aimbot, crosshairs, etc. aren't still banned.\n\nAllowed Modifications ✅ \nNVE / QuantV, ENBSeries and any graphics mods designed to enhance the experience.\nUsing Reshade / Redux to make your colours pop slightly or add a small amount of saturation.\nYour monitors native aspect ratio\nGTA Road Packs (European Roads, NVE roads, etc.)\nCustom Soundpacks\n\nThis list is not exhaustive - the final call on what is acceptable lies with staff."
+    },
+    {
+      "id": "P1",
+      "section": "Cayo Perico Rules (PVP-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers whilst on the island of Cayo Perico only.",
+      "text": "Whilst on and within the vicinity of Cayo Perico Island, FiveM (F) rules F2, F3 & F12 are not applicable, However all other rules are in force. Players are free to engage in PVP warfare with no RDM (Random Death Match) rule in effect. This does not allow you to grief players (For example, taking planes and blowing them up into people deliberately)",
+      "exceptions": [
+        "F2",
+        "F3",
+        "F12"
+      ],
+      "related": [
+        "F4",
+        "P4"
+      ]
+    },
+    {
+      "id": "P2",
+      "section": "Cayo Perico Rules (PVP-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers whilst on the island of Cayo Perico only.",
+      "text": "Police roleplay, Police and EMS characters are prohibited from being within the vicinity of the Cayo Perico island, excluding special events."
+    },
+    {
+      "id": "P3",
+      "section": "Cayo Perico Rules (PVP-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers whilst on the island of Cayo Perico only.",
+      "text": "Criminals are not permitted to use Cayo Perico to escape a police pursuit."
+    },
+    {
+      "id": "P4",
+      "section": "Cayo Perico Rules (PVP-Rules)",
+      "scope": "Applicable on our FiveM Roleplay Servers whilst on the island of Cayo Perico only.",
+      "text": "Players are free to return to Cayo after death with no NLR, However any hostilities from Cayo Perico must not continue on the main land."
+    },
+    {
+      "id": "O1",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gangs intending on carrying out illegal activities must have a name, uniform and register on the forums."
+    },
+    {
+      "id": "O2",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gangs start with 6 members, however may be awarded up to 20 slots by Gang Staff if they have proven themselves worthy. No more than 16 members (including downed members) may be involved in any single hostile gang RP scenario."
+    },
+    {
+      "id": "O3",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Alliances between gangs can exist for the purpose of peace treaties and trading, however gang alliance is not permitted for hostile RP."
+    },
+    {
+      "id": "O4",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gangs must be wearing their uniforms when interacting with other gangs, completing group tasks or when in a war with other gangs."
+    },
+    {
+      "id": "O5",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gangs must keep their illegal and vendor items (including those in vehicles) at their gang and personal properties.",
+      "related": [
+        "GG-04",
+        "ASSET-02"
+      ]
+    },
+    {
+      "id": "O6",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gang members can be soft wiped (losing IC memory of their time within the gang) by their own gang when they leave the gang. You are also more susceptible to harsher punishments through criminal convictions."
+    },
+    {
+      "id": "O7",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "All sales transactions with civilians or other gangs must be completed as an immediate exchange (payment for item). Any scamming must be disclosed to the buyer during, or immediately after the transaction.",
+      "related": [
+        "F8",
+        "SALE-01"
+      ]
+    },
+    {
+      "id": "O8",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "KOS must be called by gang leaders of either gang and there must be sufficient reasoning before KOS is declared. All KOS only last between server restarts.",
+      "related": [
+        "F2",
+        "F4"
+      ]
+    },
+    {
+      "id": "O9",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gang members in fit may rob other gang members given they adhere to the requirements set by gang staff in the gang guidelines.",
+      "related": [
+        "F7",
+        "F9",
+        "GG-01"
+      ]
+    },
+    {
+      "id": "O10",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gang members planning to inside must adhere to the requirements set by gang staff in the gang guidelines.",
+      "related": [
+        "GG-06"
+      ]
+    },
+    {
+      "id": "O11",
+      "section": "FiveM Organisation Rules (O-Rules)",
+      "scope": "Applicable to those who are part of a registered/syndicated gang, or a hangout crew with the intention to register as a gang",
+      "text": "Gang leaders must agree on the ground rules of a war before it begins. Gang Staff must be advised of the full details of any upcoming gang wars."
+    },
+    {
+      "id": "VR-GEN-01",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 1 (16/11/2026)",
+      "text": "16 Police vs 16 Gang Members (Equal numbers)"
+    },
+    {
+      "id": "VR-GEN-02",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 2 (16/11/2026)",
+      "text": "Only light armour may be used",
+      "related": [
+        "VR-GEN-23"
+      ]
+    },
+    {
+      "id": "VR-GEN-03",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 3 (16/11/2026)",
+      "text": "Healing items may be used (First Aid Kits, Ibuprofen, THC Gummies etc.)",
+      "related": [
+        "VR-PD-08",
+        "VR-GANG-01"
+      ]
+    },
+    {
+      "id": "VR-GEN-04",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 4 (16/11/2026)",
+      "text": "Inventories will remain between respawns",
+      "related": [
+        "VR-GEN-12",
+        "VR-GEN-13",
+        "VR-WIN-01"
+      ]
+    },
+    {
+      "id": "VR-GEN-05",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 5 (16/11/2026)",
+      "text": "Vehicles may be repaired at any mechanic (includes aircraft on helipads). Repairs can be requested using /bc",
+      "related": [
+        "VR-GEN-08",
+        "VR-GEN-09",
+        "VR-GEN-22",
+        "VR-GEN-26",
+        "VR-GEN-27"
+      ]
+    },
+    {
+      "id": "VR-GEN-06",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 6 (16/11/2026)",
+      "text": "Defending gang will get a 5 minute head start from their compound to set up",
+      "related": [
+        "VR-GEN-07",
+        "VR-GEN-18",
+        "VR-GANG-03",
+        "GG-07",
+        "VW-04",
+        "RAID-CW-14"
+      ]
+    },
+    {
+      "id": "VR-GEN-07",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 7 (16/11/2026)",
+      "text": "Vendor raid will begin at the end of the gang’s 5 minute set up time",
+      "related": [
+        "VR-GEN-06",
+        "VR-GEN-18",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GEN-08",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 8 (16/11/2026)",
+      "text": "Both sides will have a blip at their starting locations which they can pull vehicles from",
+      "related": [
+        "VR-GEN-05",
+        "VR-GEN-09",
+        "VR-GEN-22",
+        "VR-GEN-26",
+        "VR-GEN-27"
+      ]
+    },
+    {
+      "id": "VR-GEN-09",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 9 (16/11/2026)",
+      "text": "All vehicles are to be from the blip only",
+      "related": [
+        "VR-GEN-05",
+        "VR-GEN-08",
+        "VR-GEN-22",
+        "VR-GEN-26",
+        "VR-GEN-27"
+      ]
+    },
+    {
+      "id": "VR-GEN-10",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 10 (16/11/2026)",
+      "text": "You may not physically block the blip from being claimed or contested by the other side",
+      "related": [
+        "VR-GEN-11",
+        "VR-GEN-21",
+        "VR-GANG-02",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GEN-11",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 11 (16/11/2026)",
+      "text": "Vehicles cannot be used to block entrances/pathways to the blip",
+      "related": [
+        "VR-GEN-10",
+        "VR-GEN-21",
+        "VR-GANG-02",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GEN-12",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 12 (16/11/2026)",
+      "text": "Vendor raid will be KOTH multilife, with respawn waves happening every 8 minutes",
+      "related": [
+        "VR-GEN-04",
+        "VR-GEN-13",
+        "VR-WIN-01"
+      ]
+    },
+    {
+      "id": "VR-GEN-13",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 13 (16/11/2026)",
+      "text": "Items will be lost at the end of the vendor raid for both sides",
+      "related": [
+        "VR-GEN-04",
+        "VR-GEN-12",
+        "VR-WIN-01"
+      ]
+    },
+    {
+      "id": "VR-GEN-14",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 14 (16/11/2026)",
+      "text": "No Molotovs allowed"
+    },
+    {
+      "id": "VR-GEN-15",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 15 (16/11/2026)",
+      "text": "No BZ gas allowed",
+      "related": [
+        "VR-PD-05"
+      ]
+    },
+    {
+      "id": "VR-GEN-16",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 16 (16/11/2026)",
+      "text": "Smokes are not to be used to smoke the blip"
+    },
+    {
+      "id": "VR-GEN-17",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 17 (16/11/2026)",
+      "text": "A maximum of 5 marksman rifles may be used",
+      "clarification_needed": "The source does not specify whether the limit applies per side or across the raid."
+    },
+    {
+      "id": "VR-GEN-18",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 18 (16/11/2026)",
+      "text": "Gangs must use their preparation time DEFENSIVELY, you may not scout PD's or setup on the map (Excluding vendor location) until after PD are released",
+      "related": [
+        "VR-GEN-06",
+        "VR-GEN-07",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GEN-19",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 19 (16/11/2026)",
+      "text": "Gang helicopter must remain at/above the vendor until the vendor is claimed.",
+      "related": [
+        "VR-GEN-20",
+        "VR-PD-04",
+        "VR-PD-09"
+      ]
+    },
+    {
+      "id": "VR-GEN-20",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 20 (16/11/2026)",
+      "text": "Only 2 helicopters are permitted to be used for the duration of the raid. Once they go down you are not to pull any other helicopters.",
+      "clarification_needed": "The source does not specify whether the limit applies per side or across the raid.",
+      "related": [
+        "VR-GEN-19",
+        "VR-PD-04",
+        "VR-PD-09"
+      ]
+    },
+    {
+      "id": "VR-GEN-21",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 21 (16/11/2026)",
+      "text": "Vehicles are not permitted to block ANY access point to ANY building/blip/elevator etc.",
+      "related": [
+        "VR-GEN-10",
+        "VR-GEN-11",
+        "VR-GANG-02",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GEN-22",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 22 (16/11/2026)",
+      "text": "You are not permitted to return to your spawn when in combat or when being chased",
+      "related": [
+        "VR-GEN-05",
+        "VR-GEN-08",
+        "VR-GEN-09",
+        "VR-GEN-26",
+        "VR-GEN-27"
+      ]
+    },
+    {
+      "id": "VR-GEN-23",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 23 (16/11/2026)",
+      "text": "Both sides are only permitted to apply armour once at the beginning of the raid. No additional pieces of armour may be applied for the duration.",
+      "related": [
+        "VR-GEN-02"
+      ]
+    },
+    {
+      "id": "VR-GEN-24",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 24 (16/11/2026)",
+      "text": "No tracking is permitted for either side."
+    },
+    {
+      "id": "VR-GEN-25",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 25 (16/11/2026)",
+      "text": "Both sides must use JC through the phones. Any other use of JC is prohibited."
+    },
+    {
+      "id": "VR-GEN-26",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 26 (16/11/2026)",
+      "text": "The use of patch kits on vehicles is prohibited.",
+      "related": [
+        "VR-GEN-05",
+        "VR-GEN-08",
+        "VR-GEN-09",
+        "VR-GEN-22",
+        "VR-GEN-27"
+      ]
+    },
+    {
+      "id": "VR-GEN-27",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 27 (16/11/2026)",
+      "text": "Once you leave the spawn, you are not to return to pull another vehicle. If your vehicle is damaged you must repair it at a mechanic.",
+      "related": [
+        "VR-GEN-05",
+        "VR-GEN-08",
+        "VR-GEN-09",
+        "VR-GEN-22",
+        "VR-GEN-26"
+      ]
+    },
+    {
+      "id": "VR-GEN-28",
+      "section": "Vendor Raid Rules - General Rules",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, General Rules, bullet 28 (16/11/2026)",
+      "text": "No dogs... for either side..."
+    },
+    {
+      "id": "VR-PD-01",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 1 (16/11/2026)",
+      "text": "RAPTOR only"
+    },
+    {
+      "id": "VR-PD-02",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 2 (16/11/2026)",
+      "text": "Federal Police specific weapons/equipment cannot be used"
+    },
+    {
+      "id": "VR-PD-03",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 3 (16/11/2026)",
+      "text": "Maximum 3 Bearcats"
+    },
+    {
+      "id": "VR-PD-04",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 4 (16/11/2026)",
+      "text": "TACAIRs are the only helicopters permitted",
+      "related": [
+        "VR-GEN-19",
+        "VR-GEN-20",
+        "VR-PD-09"
+      ]
+    },
+    {
+      "id": "VR-PD-05",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 5 (16/11/2026)",
+      "text": "Flashbangs and BZ gas are not permitted",
+      "related": [
+        "VR-GEN-15"
+      ]
+    },
+    {
+      "id": "VR-PD-06",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 6 (16/11/2026)",
+      "text": "Police will start at a PD, approved by Gang Staff/DoJ"
+    },
+    {
+      "id": "VR-PD-07",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 7 (16/11/2026)",
+      "text": "RAPTOR issued glocks may be utilised"
+    },
+    {
+      "id": "VR-PD-08",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 8 (16/11/2026)",
+      "text": "Police may use ibuprofen during vendor raids",
+      "related": [
+        "VR-GEN-03",
+        "VR-GANG-01"
+      ]
+    },
+    {
+      "id": "VR-PD-09",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 9 (16/11/2026)",
+      "text": "Police will be given 2 combat MG's to be handed out to the helicopter gunners",
+      "related": [
+        "VR-GEN-19",
+        "VR-GEN-20",
+        "VR-PD-04"
+      ]
+    },
+    {
+      "id": "VR-PD-10",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 10 (16/11/2026)",
+      "text": "The use of any PD Command Bus is not permitted"
+    },
+    {
+      "id": "VR-PD-11",
+      "section": "Vendor Raid Rules - Police Specific Rules",
+      "scope": "Vendor raids only, police",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Police Specific Rules, bullet 11 (16/11/2026)",
+      "text": "The use lockpicks or breaching equipment to gain entry into other gang compounds or businesses not affiliated with the raid is not permitted"
+    },
+    {
+      "id": "VR-GANG-01",
+      "section": "Vendor Raid Rules - Gang Specific Rules",
+      "scope": "Vendor raids only, gang",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Gang Specific Rules, bullet 1 (16/11/2026)",
+      "text": "Morphine is not permitted",
+      "related": [
+        "VR-GEN-03",
+        "VR-PD-08"
+      ]
+    },
+    {
+      "id": "VR-GANG-02",
+      "section": "Vendor Raid Rules - Gang Specific Rules",
+      "scope": "Vendor raids only, gang",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Gang Specific Rules, bullet 2 (16/11/2026)",
+      "text": "Hellion banned",
+      "related": [
+        "VR-GEN-10",
+        "VR-GEN-11",
+        "VR-GEN-21",
+        "VR-GANG-03"
+      ]
+    },
+    {
+      "id": "VR-GANG-03",
+      "section": "Vendor Raid Rules - Gang Specific Rules",
+      "scope": "Vendor raids only, gang",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Gang Specific Rules, bullet 3 (16/11/2026)",
+      "text": "5 vehicles are permitted to be set up for defensive cover during the 5 minute setup time. The purpose of the vehicles should not be to alter any path. They can be any vehicle and must be painted \"Hot Pink\". These vehicles and their desired location must be proposed to GS/DOJ  for approval 24 hours prior to the raid commencement.",
+      "related": [
+        "VR-GEN-06",
+        "VR-GEN-07",
+        "VR-GEN-18",
+        "VR-GEN-10",
+        "VR-GEN-11",
+        "VR-GEN-21",
+        "VR-GANG-02"
+      ]
+    },
+    {
+      "id": "VR-WIN-01",
+      "section": "Vendor Raid Rules - Win Condition",
+      "scope": "Vendor raids only, both sides",
+      "updated": "2026-11-16",
+      "id_type": "internal",
+      "citation": "Vendor Raid Rules, Win Condition, bullet 1 (16/11/2026)",
+      "text": "The side to have the blip claimed for a total of 45 minutes first wins",
+      "related": [
+        "VR-GEN-04",
+        "VR-GEN-12",
+        "VR-GEN-13"
+      ]
+    },
+    {
+      "id": "RAID-CW-01",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 1",
+      "text": "Maximum 2 armoured vehicles/BEARCATs"
+    },
+    {
+      "id": "RAID-CW-02",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 2",
+      "text": "Federal Police specific weapons/equipment cannot be used, including glocks etc."
+    },
+    {
+      "id": "RAID-CW-03",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 3",
+      "text": "20 TOU | 4 Detectives VS 16 Gang Members",
+      "related": [
+        "RAID-CW-12"
+      ]
+    },
+    {
+      "id": "RAID-CW-04",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 4",
+      "text": "2 TACAIR can be used, both helicopters can be fired from. New aircraft cannot be retrieved",
+      "related": [
+        "RAID-CW-05",
+        "RAID-CW-15"
+      ]
+    },
+    {
+      "id": "RAID-CW-05",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 5",
+      "text": "Aircraft may be repaired at any mechanic excluding Hayes Autos",
+      "related": [
+        "RAID-CW-04",
+        "RAID-CW-15"
+      ]
+    },
+    {
+      "id": "RAID-CW-06",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 6",
+      "text": "No flashbangs permitted"
+    },
+    {
+      "id": "RAID-CW-07",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 7",
+      "text": "A maximum of 5 Marksman Rifles may be used"
+    },
+    {
+      "id": "RAID-CW-08",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 8",
+      "text": "Until the raid starts police (TAC & Detectives) must start at a police station, all aircraft must be grounded. Police may stage from different stations"
+    },
+    {
+      "id": "RAID-CW-09",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 9",
+      "text": "May only use one RC car. RC cars must not be used to intentionally run over raid participants."
+    },
+    {
+      "id": "RAID-CW-10",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 10",
+      "text": "Police officers (including Detectives) must always wear a police vest.",
+      "related": [
+        "RAID-CW-13",
+        "RAID-CW-17"
+      ]
+    },
+    {
+      "id": "RAID-CW-11",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 11",
+      "text": "Detectives may only use their weapon in self defence to an immediate threat to their life."
+    },
+    {
+      "id": "RAID-CW-12",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 12",
+      "text": "Strictly a maximum of 6 civilians inside the compound. Gang members may push the compound with more numbers after the Terrorbyte has entered.",
+      "related": [
+        "RAID-CW-03"
+      ]
+    },
+    {
+      "id": "RAID-CW-13",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 13",
+      "text": "A maximum of 10 heavy armour vests may be used. The remaining 10 officers must use light armour.",
+      "related": [
+        "RAID-CW-10",
+        "RAID-CW-17"
+      ]
+    },
+    {
+      "id": "RAID-CW-14",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 14",
+      "text": "Gangs will get 5 minutes to set up but may not camp any PD, this time must be used strictly to set up.",
+      "related": [
+        "GG-07",
+        "VW-04",
+        "VR-GEN-06"
+      ]
+    },
+    {
+      "id": "RAID-CW-15",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 15",
+      "text": "2 TACAIR vs 2 helicopters of the gangs choosing.",
+      "related": [
+        "RAID-CW-04",
+        "RAID-CW-05"
+      ]
+    },
+    {
+      "id": "RAID-CW-16",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 16",
+      "text": "Police may use ibuprofen during compound raids"
+    },
+    {
+      "id": "RAID-CW-17",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 17",
+      "text": "Both sides are only permitted to apply armour once at the beginning of the raid. No additional pieces of armour may be applied for the duration.",
+      "related": [
+        "RAID-CW-10",
+        "RAID-CW-13"
+      ]
+    },
+    {
+      "id": "RAID-CW-18",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 18",
+      "text": "The use of any PD Command Bus is not permitted."
+    },
+    {
+      "id": "RAID-CW-19",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 19",
+      "text": "Police must have started extracting evidence from the gang compound within 1.5 hours of police being released from spawn.",
+      "related": [
+        "RAID-WIN-05"
+      ],
+      "clarification_needed": "The compound deadline says within 1.5 hours of release. The civilian win condition says roughly 1.5 hours. No grace period is specified."
+    },
+    {
+      "id": "RAID-CW-20",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 20",
+      "text": "Police must wait until they are released from spawn before tracking eligible gang members."
+    },
+    {
+      "id": "RAID-CW-21",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 21",
+      "text": "Both sides must use JC through the phones. Any other use of JC is prohibited."
+    },
+    {
+      "id": "RAID-CW-22",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 22",
+      "text": "The use of patch kits is prohibited excluding the Terrorbyte."
+    },
+    {
+      "id": "RAID-CW-23",
+      "section": "Gang Compounds/Warehouses",
+      "scope": "Gang compound and warehouse raids",
+      "id_type": "internal",
+      "citation": "Gang Compounds/Warehouses, bullet 23",
+      "text": "Morphine is not permitted."
+    },
+    {
+      "id": "RAID-PR-01",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 1",
+      "text": "No helicopters to be used on both sides"
+    },
+    {
+      "id": "RAID-PR-02",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 2",
+      "text": "Maximum 1 BEARCAT"
+    },
+    {
+      "id": "RAID-PR-03",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 3",
+      "text": "9 TOU | 3 Detectives VS 6 Defenders"
+    },
+    {
+      "id": "RAID-PR-04",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 4",
+      "text": "Occupants must not hold a house interior"
+    },
+    {
+      "id": "RAID-PR-05",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 5",
+      "text": "BZ Gas and Molotovs may be used"
+    },
+    {
+      "id": "RAID-PR-06",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 6",
+      "text": "May only use one RC car. RC cars must not be used to intentionally run over raid participants."
+    },
+    {
+      "id": "RAID-PR-07",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 7",
+      "text": "Police officers (including Detectives) must always wear a police vest."
+    },
+    {
+      "id": "RAID-PR-08",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 8",
+      "text": "Detectives may only use their weapon in self defence to an immediate threat to their life."
+    },
+    {
+      "id": "RAID-PR-09",
+      "section": "Property raids",
+      "scope": "Property raids",
+      "id_type": "internal",
+      "citation": "Property raids, bullet 9",
+      "text": "The use of any PD Command Bus is not permitted."
+    },
+    {
+      "id": "RAID-VEH-01",
+      "section": "Civilian and Local Vehicle Usage - All Raids",
+      "scope": "All raids",
+      "id_type": "internal",
+      "citation": "Civilian and Local Vehicle Usage - All Raids, bullet 1",
+      "text": "Tactical officers must start the raid in police vehicles.",
+      "related": [
+        "RAID-VEH-02",
+        "RAID-VEH-03",
+        "RAID-VEH-04"
+      ]
+    },
+    {
+      "id": "RAID-VEH-02",
+      "section": "Civilian and Local Vehicle Usage - All Raids",
+      "scope": "All raids",
+      "id_type": "internal",
+      "citation": "Civilian and Local Vehicle Usage - All Raids, bullet 2",
+      "text": "Tactical officers may not utilise personal vehicles owned by themselves or another police officer.",
+      "related": [
+        "RAID-VEH-01",
+        "RAID-VEH-03",
+        "RAID-VEH-04"
+      ]
+    },
+    {
+      "id": "RAID-VEH-03",
+      "section": "Civilian and Local Vehicle Usage - All Raids",
+      "scope": "All raids",
+      "id_type": "internal",
+      "citation": "Civilian and Local Vehicle Usage - All Raids, bullet 3",
+      "text": "Tactical officers may use a civilian/local vehicle if:\n* the vehicle is obtained from a neutralised hostile\n* the vehicle is offered unsolicited by an unaffiliated party\n* the vehicle is abandoned\n* the vehicle is a local vehicle",
+      "related": [
+        "RAID-VEH-01",
+        "RAID-VEH-02",
+        "RAID-VEH-04",
+        "VR-GEN-09",
+        "VR-GEN-27"
+      ],
+      "clarification_needed": "For vendor raids, vehicles must come from the blip. No explicit exception or order of precedence is supplied for civilian or local vehicles."
+    },
+    {
+      "id": "RAID-VEH-04",
+      "section": "Civilian and Local Vehicle Usage - All Raids",
+      "scope": "All raids",
+      "id_type": "internal",
+      "citation": "Civilian and Local Vehicle Usage - All Raids, bullet 4",
+      "text": "Detectives may use civilian vehicles",
+      "related": [
+        "RAID-VEH-01",
+        "RAID-VEH-02",
+        "RAID-VEH-03",
+        "VR-GEN-09",
+        "VR-GEN-27"
+      ],
+      "clarification_needed": "For vendor raids, vehicles must come from the blip. No explicit exception or order of precedence is supplied for civilian or local vehicles."
+    },
+    {
+      "id": "RAID-WIN-01",
+      "section": "Win Conditions for Civilians",
+      "scope": "Civilian win conditions, raid types unspecified",
+      "id_type": "internal",
+      "citation": "Win Conditions for Civilians, bullet 1",
+      "text": "Kill all the Detectives on the raid"
+    },
+    {
+      "id": "RAID-WIN-02",
+      "section": "Win Conditions for Civilians",
+      "scope": "Civilian win conditions, raid types unspecified",
+      "id_type": "internal",
+      "citation": "Win Conditions for Civilians, bullet 2",
+      "text": "Kill all the TAC on the raid"
+    },
+    {
+      "id": "RAID-WIN-03",
+      "section": "Win Conditions for Civilians",
+      "scope": "Civilian win conditions, raid types unspecified",
+      "id_type": "internal",
+      "citation": "Win Conditions for Civilians, bullet 3",
+      "text": "Steal the Terrorbyte (after compound has been looted) and successfully get away for 20 minutes. PD cannot lock the Terrorbyte"
+    },
+    {
+      "id": "RAID-WIN-04",
+      "section": "Win Conditions for Civilians",
+      "scope": "Civilian win conditions, raid types unspecified",
+      "id_type": "internal",
+      "citation": "Win Conditions for Civilians, bullet 4",
+      "text": "Steal the Benson and transfer the items. PD are not to lock the Benson or it's boot."
+    },
+    {
+      "id": "RAID-WIN-05",
+      "section": "Win Conditions for Civilians",
+      "scope": "Civilian win conditions, raid types unspecified",
+      "id_type": "internal",
+      "citation": "Win Conditions for Civilians, bullet 5",
+      "text": "If PD haven't begun extracting evidence within roughly 1.5 hours from when they are released from spawn.",
+      "related": [
+        "RAID-CW-19"
+      ],
+      "clarification_needed": "The compound deadline says within 1.5 hours of release. The civilian win condition says roughly 1.5 hours. No grace period is specified."
+    },
+    {
+      "id": "RAID-TIME-01",
+      "section": "Raid Timings/Incineration Information",
+      "scope": "Target compound",
+      "id_type": "internal",
+      "citation": "Raid Timings/Incineration Information, bullet 1",
+      "text": "Police must protect the Terrorbyte at the target compound for 20 minutes."
+    },
+    {
+      "id": "RAID-TIME-02",
+      "section": "Raid Timings/Incineration Information",
+      "scope": "All raids, incineration",
+      "id_type": "internal",
+      "citation": "Raid Timings/Incineration Information, bullet 2",
+      "text": "The default incineration time for all raids is 20 minutes",
+      "related": [
+        "RAID-TIME-03"
+      ]
+    },
+    {
+      "id": "RAID-TIME-03",
+      "section": "Raid Timings/Incineration Information",
+      "scope": "All raids, incineration",
+      "id_type": "internal",
+      "citation": "Raid Timings/Incineration Information, bullet 3",
+      "text": "If no combat occurs the incineration timer is reduced to 10 minutes.",
+      "related": [
+        "RAID-TIME-02"
+      ]
+    },
+    {
+      "id": "KOS-01",
+      "id_type": "internal",
+      "section": "KOS clarifications",
+      "scope": "Gang KOS",
+      "citation": "KOS rule (as per O8)",
+      "text": "KOS only last between server restart (2am and 2pm) and ends when either all members from one side are dead or blackout occurs. Once a KOS is over the RP that lead to that KOS is done and a new situation must be created for future KOS. KOS can still be called off if both sides agree and if gang staff call it off.",
+      "related": [
+        "O8"
+      ]
+    },
+    {
+      "id": "KOS-02",
+      "id_type": "internal",
+      "section": "KOS clarifications",
+      "scope": "Gang KOS",
+      "citation": "Regarding KOSing multiple gangs at the same time (as per O8)",
+      "text": "Whilst a gang is in an active KOS with another gang you may not call KOS on that gang until its completion. This is to avoid gangs being in multiple KOS's at once causing possible teaming issues.",
+      "related": [
+        "O8"
+      ]
+    },
+    {
+      "id": "KOS-03",
+      "id_type": "internal",
+      "section": "KOS clarifications",
+      "scope": "Gang KOS",
+      "citation": "Attending a KOS after you have died in the preceding situation (as per F12)",
+      "text": "If you die and get bagged you may not return to anything stemming from the situation you died in (including KOS). Trial Syndicated/Syndicated only: An exception may be made for their return to the stemming KOS ONLY if both Syndicated Gang Leaders agree, this must be done in the No Access⁠No Access channel when calling KOS. Reference Post: No Access⁠No Access",
+      "related": [
+        "F12",
+        "GG-02"
+      ],
+      "clarification_needed": "The required Discord channel and reference post both appeared as No Access. Do not infer the channel or assume that agreement elsewhere satisfies the exception."
+    },
+    {
+      "id": "VG-01",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Colluding with another gang (as per O3/F1)",
+      "text": "Setting up a war so that another gang can take or contest your vendor unnaturally. Any means to message or call another gang to get involved in a hostile situation to gain assistance by any means is a breach of O3. Attempting to prevent or delay roleplay because you’re being declared on is considered loopholing, for example, saying “Give us 5 minutes, we’re busy” to stop a breach. Solution: If you don’t want to die, surrender in-character. While it may delay you, existing RP should never be altered to avoid a declaration. Informing anyone OOC that you or another gang is being declared on is a breach of rules. Solution: Let people discover declarations naturally, or not at all. Avoid using OOC or meta information to influence the situation.",
+      "related": [
+        "O3",
+        "F1"
+      ]
+    },
+    {
+      "id": "VG-02",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Leaking vendors (as per F3/O3)",
+      "text": "Under no circumstances is it realistic or within the spirit of roleplay for you to leak your own vendors for a loopholed advantage. Leaking your own vendors (or secondary) to other gangs or RAPTOR is prohibited. Leaking opposing gangs vendors (or secondary) to other gangs or RAPTOR is allowed. If any gang is found loopholing this by giving their vendor to another gang to sell to RAPTOR for example, a minimum gang strike will be imposed.",
+      "related": [
+        "F3",
+        "O3",
+        "VG-08",
+        "VG-03"
+      ]
+    },
+    {
+      "id": "VG-03",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Selling vendors (as per O3)",
+      "text": "Selling vendors is not permitted.",
+      "related": [
+        "O3",
+        "VG-02"
+      ]
+    },
+    {
+      "id": "VG-04",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Killing your own or another gang member getting declared on to stop an active declaration (as per F3/F5)",
+      "text": "Regardless if intentional or not, anyone caught team killing/hurting their own member to assist getting the declaration stopped will result in the automatic successful declaration for the attacking side. If any member is found in violation of killing a rival gang member to stop a declare, a 7 day character lockout will be imposed. If any member is found in violation of killing a friendly gang member to stop a declare (deliberately or not), the declaration will be ruled as successful.",
+      "related": [
+        "F3",
+        "F5"
+      ]
+    },
+    {
+      "id": "VG-05",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Declaration cooldowns & counter-declaring (as per F5)",
+      "text": "Failed declaration attempts will result in a 24 hour cooldown against the gang attempting to declare (this means taking someone to a door with the intent of declaring). The 24 hour cooldown does not affect your ability to counter declare an opposing gangs declaration. Additionally, any vendor recently obtained from a war or successfully defended from a war, has a cooldown period of 7 days before it may be declared on again.",
+      "related": [
+        "F5",
+        "VG-09",
+        "VW-08"
+      ],
+      "clarification_needed": "Confirm whether 6 PM the following day replaces the seven-day post-war protection or applies separately. No time zone supplied."
+    },
+    {
+      "id": "VG-06",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Returning between declaration (as per F12)",
+      "text": "When continuing a declaration from one location and attempting a secondary declaration with the same person (Same situation). This is treated as the same situation and players that have died (from both sides) may not return for the secondary declaration.",
+      "related": [
+        "F12"
+      ]
+    },
+    {
+      "id": "VG-07",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Vendor capacity",
+      "text": "Syndicated Gangs may own a maximum of 5 vendors each. Trial Syndicated Gangs may own a maximum of 2 vendors each. If you are at maximum capacity, you must forfeit a vendor prior to declaration or sub-claiming.",
+      "related": []
+    },
+    {
+      "id": "VG-08",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Snitching to Raptor",
+      "text": "The syndicate will now punish gangs who repeatedly snitch to the cops about other gangs.\n1st offence: Warning\n2nd offence: Locked out of vendors/ev/boston.\n3rd Offence: Lose all favour extended lock out of vendors/ev/boston with Boston",
+      "related": [
+        "VG-02"
+      ]
+    },
+    {
+      "id": "VG-09",
+      "id_type": "internal",
+      "section": "Vendor Guidelines",
+      "scope": "Gang vendor activity and declarations",
+      "citation": "Vendor Cooldown",
+      "text": "Vendor cooldowns will now remain active until 6:00 PM the following day. Example: If a war occurs at 9:00 PM on Wednesday, the affected vendor will remain on cooldown until 6:00 PM on Thursday.",
+      "related": [
+        "VG-05",
+        "VW-08"
+      ],
+      "clarification_needed": "Confirm whether 6 PM the following day replaces the seven-day post-war protection or applies separately. No time zone supplied."
+    },
+    {
+      "id": "ID-01",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier requirements (as per O4)",
+      "text": "3 points of identifiers are required for each gang member to participate in any gang vs gang RP or situations listed in O4. All Clothing must have sufficient identifiers on each piece and be approved by Gang Staff. This system is subject to change.",
+      "related": [
+        "O4",
+        "ID-14",
+        "ID-15"
+      ],
+      "minimum_points": 3
+    },
+    {
+      "id": "ID-02",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Military vest (as per O4)",
+      "text": "Military vest (Combined with shirt or jumper with identifiers) - 2 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 2
+    },
+    {
+      "id": "ID-03",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Patched Bikie Vest (as per O4)",
+      "text": "Patched Bikie Vest (Combined with shirt or jumper with identifiers) - 2 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 2
+    },
+    {
+      "id": "ID-04",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Prospect Bikie Vest (as per O4)",
+      "text": "Prospect Bikie Vest (Combined with shirt or jumper with identifiers) - 1 point",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 1
+    },
+    {
+      "id": "ID-05",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Armour vest with identifiers (as per O4)",
+      "text": "Armour vest with identifiers (Combined with shirt or jumper with identifiers) - 1 point",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 1
+    },
+    {
+      "id": "ID-06",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Trench coat (as per O4)",
+      "text": "Trench coat - 2 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 2
+    },
+    {
+      "id": "ID-07",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Shirt or Jumper if obstructed by non identifier vest or bag (as per O4)",
+      "text": "Shirt or Jumper if obstructed by non identifier vest or bag (shirt's identifiers are blocked by a non-identifying vest or bag being worn) - 0 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 0
+    },
+    {
+      "id": "ID-08",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Shirt or Jumper by itself (as per O4)",
+      "text": "Shirt or Jumper by itself (this includes Military jumpers and shirts) - 2 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 2
+    },
+    {
+      "id": "ID-09",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Mask (as per O4)",
+      "text": "Mask (Militia masks count as 0 points) - 1 point",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 1,
+      "exceptions": {
+        "Militia masks": 0
+      }
+    },
+    {
+      "id": "ID-10",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Pants (as per O4)",
+      "text": "Pants (Pants must have a gang logo or identifier on it and be distinguishable from other gang pants) - 1 point",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 1
+    },
+    {
+      "id": "ID-11",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Chains (as per O4)",
+      "text": "Chains - 0 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 0
+    },
+    {
+      "id": "ID-12",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Identifier points - Flannel (as per O4)",
+      "text": "Flannel (No Identifiers) - 0 points",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ],
+      "points": 0
+    },
+    {
+      "id": "ID-13",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Examples of what is acceptable (as per O4)",
+      "text": "Shirt by itself - 2 points\nMask or Pants - 1 point\nMask - 1 points\nArmoured / Prospect Vest With Shirt - 1 point\nPants - 1 point",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14",
+        "ID-15"
+      ]
+    },
+    {
+      "id": "ID-14",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Hostile RP and war clothing (as per O4)",
+      "text": "Bikie Vests are required to worn during hostile RP. Military Vests are not required to be worn during hostile. Military pants/shorts must be worn at all times during hostile RP. Mafia’s are required to wear their trench coat during Wars unless approved by Gang Staff.",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-15"
+      ]
+    },
+    {
+      "id": "ID-15",
+      "id_type": "internal",
+      "section": "Clothing/Identifier Guidelines",
+      "scope": "Gang vs gang RP and O4 situations",
+      "citation": "Gang theme (as per O4)",
+      "text": "All gangs must not wear clothing that goes against their gang theme. Examples: Mafias should not be wearing jeans with a trench coat. MC’s should be wearing correct vest respective to their ranks.",
+      "related": [
+        "O4",
+        "ID-01",
+        "ID-14"
+      ]
+    },
+    {
+      "id": "GG-01",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Robbery guideline (as per O9)",
+      "text": "You can rob other gang members if abiding by the following guidelines:\n- Have sufficient IC reason to do so (this does not include starting beef or for members simply talking shit).\n- In an active KOS with the targeted gang.\n  - Unless in a declared vendor war period\n- In the process of a vendor buyout.\n- Only take illegal items, weapons, communication devices and cash from the person being robbed.\n- The robbers are in their approved gang fit (the people being robbed do not need to be in fit).\n- Robbing is not permitted at all during a declared vendor war unless caught in the process of a vendor buyout\n- You may only rob what is on the player, not any items inside vehicles\n  - Unless the vehicle is used in the process of a vendor buyout\n- Robbing is not permitted stemming from a vendor declaration or counter declaration\nThis guideline is specifically for gang vs gang RP and anything that is not outlined in the F9 rule. Only for active members of a gang does the above apply.",
+      "related": [
+        "O9",
+        "F9"
+      ],
+      "clarification_needed": "The list does not explicitly say when active KOS and buyout conditions are alternatives. Avoid assuming either alone is sufficient."
+    },
+    {
+      "id": "GG-02",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "F12 Clarification (Gang situations) (as per F12)",
+      "text": "During a gang vs gang situation (not including KOS) if you go down but do not get body bagged (get revived by EMS) you may remember the situation and return as long as the situation is no longer active. If the situation is still active and you were revived by EMS you must wait until that situation is over before you retaliate. If you die and get bagged you may not return to anything stemming from the situation you died in. If you get revived but the situation has already turned into a KOS (revived after KOS was called) you may not return or contribute. (Excluding Syndi gangs utilising the /KOS command)\nExample of right: Player gets stabbed -> Player gets revived and remembers -> Player waits for active situation to end -> Player retaliates.",
+      "related": [
+        "F12",
+        "KOS-03"
+      ]
+    },
+    {
+      "id": "GG-03",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Armour usage in KOS (Gang situations) (as per F3)",
+      "text": "As per the F3 rule it is considered unrealistic to reapply armour during KOS and other active situations. Any situation that is active such as but not limited to KOS's you should never reapply armour.",
+      "related": [
+        "F3",
+        "VW-17"
+      ]
+    },
+    {
+      "id": "GG-04",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "O5 Clarification (as per O5)",
+      "text": "All members of gangs must seek to not store any illegal and vendor items in any public garage. Gang members must keep their illegal and vendor items (including those in vehicles) at their gang and personal properties. This is discretionally considered during vendor wars. We intend to show leniency where fair, however if you are suspected to be loop holing or showing patterns of storing vehicles in public garages /w vendor items, you will likely face an O5 action.",
+      "related": [
+        "O5",
+        "ASSET-02"
+      ]
+    },
+    {
+      "id": "GG-05",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Compound breaching",
+      "text": "You may breach an opposing gang's compound during pre-existing beef with said gang. Breaching a compound must not used as a reason to start beef with a gang, nor should it be done in the first instance of beef with a gang.",
+      "related": []
+    },
+    {
+      "id": "GG-06",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Inside guideline (as per F1/O10)",
+      "text": "Gang members who are planning to inside must submit a 'Gang Insider Disclosure' ticket.\nThis process is not for approval, rather more visibility and communication with Gang Staff.\nAny gang member found using out-of-character methods to communicate intentions, plans or information surrounding insiding will be susceptible to harsher punishments (ban, 2 month gang blacklist), and the gang may be susceptible to a gang strike.\nGang member insiding may not be declared on by gang he is insiding for",
+      "related": [
+        "F1",
+        "O10"
+      ]
+    },
+    {
+      "id": "GG-07",
+      "id_type": "internal",
+      "section": "General Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Griefing Guidelines (as per F3/F4)",
+      "text": "During an active shootout, members are not permitted to rush another gang unarmed for the sole intention of distracting or disrupting the fight.\nThere is a mandatory 30 minute grace period at the beginning of all wars. This includes raids involving police.",
+      "related": [
+        "F3",
+        "F4",
+        "VW-04",
+        "VR-GEN-06",
+        "RAID-CW-14"
+      ]
+    },
+    {
+      "id": "SALE-01",
+      "id_type": "internal",
+      "section": "Sales Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Sales guidelines (as per O7)",
+      "text": "All sales conducted with civilians or other gangs must be conducted in an exchange (payment for item). It is permitted to arrange a deal beforehand however it MUST not include any transaction of currency. If scamming, the buyer must be informed in the immediate transaction. E.g you take the money, and don't hand over the items. Scam has occurred, RP flows from there. If any gang is found loopholing this by making the sale “as a civilian”, a minimum 2 week Syndicate suspension will be imposed.",
+      "related": [
+        "O7",
+        "F8"
+      ]
+    },
+    {
+      "id": "ASSET-01",
+      "id_type": "internal",
+      "section": "Asset Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Asset Management (as per F7)",
+      "text": "All items (including gang funds) may not be stolen from storage / boss menu blips at a syndicated gang's compound/warehouse. All items (including gang funds) may be stolen from personal vehicles / properties. All coins must be stored inside the storage at the syndicated gang’s compound (any coins lost due to raids will be compensated by Gang Staff).",
+      "related": [
+        "F7"
+      ],
+      "clarification_needed": "Personal vehicle/property theft overlaps with F7 robbery restrictions. Do not assume blanket permission to rob."
+    },
+    {
+      "id": "ASSET-02",
+      "id_type": "internal",
+      "section": "Asset Guidelines",
+      "scope": "Gang guidelines",
+      "citation": "Vehicle Storing (as per C2)",
+      "text": "Vehicles cannot be left intentionally to despawn after purchasing or transporting illegal goods. This means any location on the map (including secondary storage) or parked in public garages/parking.",
+      "related": [
+        "C2",
+        "GG-04",
+        "O5"
+      ]
+    },
+    {
+      "id": "VW-01",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 1 (as per O11)",
+      "text": "Rosters are locked at the time of declaration.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-02",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 2 (as per O11)",
+      "text": "Maximum 16 gang members per side.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-03",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 3 (as per O11)",
+      "text": "Both gangs start at their compound.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-04",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 4 (as per O11)",
+      "text": "Defending gang gets 5 minute head start.",
+      "related": [
+        "O11",
+        "GG-07",
+        "VR-GEN-06",
+        "RAID-CW-14"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-05",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 5 (as per O11)",
+      "text": "Gang clubhouses must not be camped.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-06",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 6 (as per O11)",
+      "text": "Annis Hellion is not permitted.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-07",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 7 (as per O11)",
+      "text": "Maximum 1 helicopter per side.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-08",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 8 (as per O11)",
+      "text": "A recently claimed vendor will have a 1 WEEK cooldown until it can be challenged again.",
+      "related": [
+        "O11",
+        "VG-05",
+        "VG-09"
+      ],
+      "terms": "fixed",
+      "clarification_needed": "Confirm whether 6 PM the following day replaces the seven-day post-war protection or applies separately. No time zone supplied."
+    },
+    {
+      "id": "VW-09",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 9 (as per O11)",
+      "text": "Vehicles cannot be used to block entrances/pathways to the blip",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-10",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 10 (as per O11)",
+      "text": "Vehicles are not permitted to block ANY access point to ANY building/blip/elevator etc.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-11",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 11 (as per O11)",
+      "text": "5 vehicles are permitted to be set up for defensive cover during the 5 minute setup time. They can be any vehicle and must be painted \"Hot Pink\". These vehicles and their desired location must be proposed to GS for approval 24 hours prior to the raid commencement.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-12",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 12 (as per O11)",
+      "text": "Defensive helicopter must remain at/above the vendor until the vendor is claimed.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-13",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 13 (as per O11)",
+      "text": "An opposing gangs compound and compound perimeter may not be blocked, altered or griefed.",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-14",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 14 (as per O11)",
+      "text": "The usage of overhealth is allowed",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-15",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, fixed, bullet 15 (as per O11)",
+      "text": "Gangs must not use patch kits on Helicopters during all vendor wars",
+      "related": [
+        "O11"
+      ],
+      "terms": "fixed"
+    },
+    {
+      "id": "VW-16",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, changeable by mutual agreement, bullet 1 (as per O11)",
+      "text": "Helicopters may be used to shoot from.",
+      "related": [
+        "O11"
+      ],
+      "terms": "changeable by mutual agreement"
+    },
+    {
+      "id": "VW-17",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, changeable by mutual agreement, bullet 2 (as per O11)",
+      "text": "Armour is permitted. If both gangs agree on armour you can use as many as you can carry.",
+      "related": [
+        "O11",
+        "GG-03"
+      ],
+      "terms": "changeable by mutual agreement",
+      "clarification_needed": "Confirm with staff how the mutual armour term affects the general active-situation reapplication restriction."
+    },
+    {
+      "id": "VW-18",
+      "id_type": "internal",
+      "section": "Vendor War Rules",
+      "scope": "Vendor wars only",
+      "citation": "Vendor War Rules, changeable by mutual agreement, bullet 3 (as per O11)",
+      "text": "Bikes are permitted.",
+      "related": [
+        "O11"
+      ],
+      "terms": "changeable by mutual agreement"
+    }
+  ]
+}

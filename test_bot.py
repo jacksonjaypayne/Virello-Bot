@@ -15,7 +15,7 @@ import storage
 
 
 def load_bot():
-    for module in "main runtime admin beef guides warehouse vendors alerts grace".split():
+    for module in "main runtime rules admin beef guides warehouse vendors alerts grace".split():
         sys.modules.pop(module, None)
     return importlib.import_module("main")
 
@@ -117,6 +117,53 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("80%", b.ops.errors[-1])
             u.record("gpt-transcribe", 60, {})
             self.assertIn("100%", b.ops.errors[-1])
+
+    async def test_rules_library(self):
+        r = self.bot.rules
+        self.assertEqual(len(r.BOOK), len(r.ROWS))
+        self.assertGreaterEqual(len(r.BOOK), 180)
+        for row in r.ROWS:
+            self.assertLessEqual(len(r.lookup(row["id"])), 2000, row["id"])
+            self.assertTrue(set(row.get("related", [])) <= r.BOOK.keys())
+        self.assertIn("vendor buyout", r.lookup("gg-01"))
+        self.assertIn("NoNight", r.lookup("F17"))
+        self.assertIn("GG-06", r.lookup("insider disclosure"))
+        self.assertIn("VW-17", r.INSTRUCTIONS)
+        self.assertIn(r.rules, self.bot.private_commands)
+        self.assertIn(r.rulesearch, self.bot.private_commands)
+
+    async def test_rules_verified_answer(self):
+        import json
+        r, i = self.bot.rules, self.i
+        item = {"id": "VW-07", "quote": "Maximum 1 helicopter per side."}
+        answer = {"verdict": "Rule breach", "explanation": "Two helicopters on one side exceed the limit.",
+                  "evidence": [item]}
+        output = {"status": "completed", "output": [{"content": [{"type": "output_text",
+                                                                  "text": json.dumps(answer)}]}]}
+        with patch.dict(os.environ, OPENAI_API_KEY="dummy"), patch.object(r.meetings, "api", AsyncMock(return_value=output)) as api:
+            await r.rules.callback(i, "Can <@123> bring two helicopters to a vendor war?")
+            self.assertFalse(api.await_args.kwargs["store"])
+            self.assertNotIn("123", api.await_args.kwargs["input"])
+        self.assertTrue(i.response.defer.await_args.kwargs["ephemeral"])
+        self.assertTrue(i.followup.send.await_args.kwargs["ephemeral"])
+        self.assertIn("VW-07", i.followup.send.await_args.args[0])
+        item["quote"] = "An invented exception"
+        with self.assertRaises(ValueError):
+            r.render(answer)
+        item.update(id="VW-08", quote=r.BOOK["VW-08"]["text"])
+        self.assertIn("Grey area", r.render(answer))
+        answer["evidence"] = []
+        with self.assertRaises(ValueError):
+            r.render(answer)
+
+    async def test_rules_private_and_offline(self):
+        r, i = self.bot.rules, self.i
+        with patch.object(r.meetings, "api", AsyncMock()) as api:
+            await r.rulesearch.callback(i, "O9")
+            self.assertTrue(i.response.send_message.await_args.kwargs["ephemeral"])
+            i.guild_id = 1
+            await r.rules.callback(i, "A question")
+            api.assert_not_awaited()
 
     async def test_muzzle(self):
         b, i = self.bot, self.i
