@@ -42,7 +42,7 @@ def build_command_guide(admin=False):
                                       "`/vendoradd`, `/vendoredit` and `/vendorremove` manage records.\n"
                                       "`/vendorimage` and `/vendorimageremove` manage photos. "
                                       "`/vendorcalibrate` sets reference points. `/vendorrefresh` redraws the map.",
-            "Bot administration": "`/muzzle` server mutes the designated member in voice.\n"
+            "Bot administration": "`/muzzle` lets Leadership or Sergeant mute the designated member in voice with Mute Members permission.\n"
                                   "/settings manages roles and channels. /aiusage tracks estimated costs. /changelog shows releases.\n"
                                   "`/botstatus` checks uptime, integrations and backups. `/storagecheck` shows the database ID.\n"
                                   "`/auditlog` shows changes. `/commandguide` updates both guides."

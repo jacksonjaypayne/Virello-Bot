@@ -207,6 +207,11 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
                          "<@987654321> enough talking from you little cub")
         self.assertEqual(b.conn.execute("SELECT actor FROM leadership_audit WHERE action='Server mute'").fetchone()[0], 123)
 
+    async def test_muzzle_sergeant(self):
+        self.i.user.roles[0].name = "Sergeant"
+        self.assertFalse(self.bot.cfg.leader(self.i.user))
+        await self.test_muzzle()
+
     async def test_muzzle_denials(self):
         b, i = self.bot, self.i
         target = MagicMock(id=987654321)
@@ -218,13 +223,20 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         target.voice.mute = True
         await b.admin.muzzle.callback(i)
         target.voice.mute = False
+        i.user.roles[0].name = "Sergeant"
         target.voice.channel.permissions_for.return_value.mute_members = False
         await b.admin.muzzle.callback(i)
+        self.assertIn("Mute Members", i.response.send_message.await_args.args[0])
+        target.voice.channel.permissions_for.return_value.mute_members = True
+        i.guild_id = b.runtime.PRIVATE_GUILD_ID + 1
+        await b.admin.muzzle.callback(i)
+        i.guild_id = b.runtime.PRIVATE_GUILD_ID
         target.voice = None
         await b.admin.muzzle.callback(i)
-        i.user.roles = []
+        i.user.roles[0].name = "Member"
         await b.admin.muzzle.callback(i)
-        self.assertEqual(i.response.send_message.await_count, 4)
+        self.assertIn("Leadership or Sergeant only", i.response.send_message.await_args.args[0])
+        self.assertEqual(i.response.send_message.await_count, 5)
         target.edit.assert_not_awaited()
         i.channel.send.assert_not_awaited()
 

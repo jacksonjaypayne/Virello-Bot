@@ -58,11 +58,13 @@ async def auditlog_cmd(interaction: discord.Interaction, page: app_commands.Rang
 MUZZLE_DIGEST = "95b119702b0ab684c794ebe5a3a24bcf443614c9393a258b005f75b7628b1c96"
 
 
-@app_commands.command(name="muzzle", description="Leadership: server mute the designated member in voice")
+@app_commands.command(name="muzzle", description="Leadership or Sergeant: server mute the designated member in voice")
 @app_commands.default_permissions(mute_members=True)
 async def muzzle(i: discord.Interaction):
-    if i.guild_id != PRIVATE_GUILD_ID or not cfg.leader(i.user):
-        return await i.response.send_message("Leadership only.", ephemeral=True)
+    if i.guild_id != PRIVATE_GUILD_ID or not (
+        cfg.leader(i.user) or any(cfg.matches(role, "sergeant") for role in i.user.roles)
+    ):
+        return await i.response.send_message("Leadership or Sergeant only.", ephemeral=True)
     target = next((m for channel in (*i.guild.voice_channels, *i.guild.stage_channels)
                    for m in channel.members
                    if hashlib.sha256(str(m.id).encode()).hexdigest() == MUZZLE_DIGEST), None)
