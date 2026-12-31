@@ -212,6 +212,13 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.bot.cfg.leader(self.i.user))
         await self.test_muzzle()
 
+    async def test_muzzle_role_id(self):
+        role = self.i.user.roles[0]
+        role.name = "Member"
+        role.id = 1528306387610763264
+        self.assertFalse(self.bot.cfg.leader(self.i.user))
+        await self.test_muzzle()
+
     async def test_muzzle_denials(self):
         b, i = self.bot, self.i
         target = MagicMock(id=987654321)
@@ -235,7 +242,7 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         await b.admin.muzzle.callback(i)
         i.user.roles[0].name = "Member"
         await b.admin.muzzle.callback(i)
-        self.assertIn("Leadership or Sergeant only", i.response.send_message.await_args.args[0])
+        self.assertIn("Your role cannot use /muzzle", i.response.send_message.await_args.args[0])
         self.assertEqual(i.response.send_message.await_count, 5)
         target.edit.assert_not_awaited()
         i.channel.send.assert_not_awaited()
